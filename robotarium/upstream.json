@@ -1,0 +1,18 @@
+{
+  "repository": "robotarium/robotarium_python_simulator",
+  "revision": "2b1b6136a242c164e53081b794ebf10d904cbaae",
+  "git_blobs": {
+    "rps/__init__.py": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "rps/robotarium.py": "8e983fd30c58f0efbdf037de2783cfb6b635c0c6",
+    "rps/robotarium_abc.py": "bfc7e13d57db4c6844302fa0a3eae7d8a47dc99f",
+    "rps/utilities/__init__.py": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "rps/utilities/barrier_certificates.py": "4c6e33b433ec5b301e8f81f6ee6eb57699dcec54",
+    "rps/utilities/transformations.py": "39664a6e7d6effc1ad862f06148f0577053da660",
+    "rps/utilities/misc.py": "9808a105d77aedb6850414c8a09426387da062d9",
+    "rps/utilities/sensors.py": "061869e2b0cb673bc985d90dbc46f608042f25b1",
+    "rps/utilities/controllers.py": "27c48d669c8dddc08ca69ae29c0d9fa557a152e7",
+    "rps/utilities/graph.py": "e4819c3ae79161ccdbcf564aaf5e436951ec8b1b",
+    "rps/patch_creation/__init__.py": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "rps/patch_creation/gternal_patch.py": "b6744d296d4c31a2d91794371fe825d946ade101"
+  }
+}

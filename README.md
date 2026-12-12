@@ -4,7 +4,7 @@ A fleet can repeat the same jobs forever and still be unable to tell a slow robo
 
 ![Nine timings, including a 100-second reading on robot 1 and route 2 that decodes to 8 seconds.](docs/decoded.svg)
 
-[Recovery theorem](theory.md) · [Offline trajectory replay](output/replay.html) · [Matched study](factorial-plan.md) · [Robotarium protocol](robotarium/README.md)
+[Paper](output/pdf/Coded-Fleet.pdf) · [LaTeX bundle](output/Coded-Fleet-source.tar.gz) · [Theorems](theory.md) · [Service replay](output/replay.html) · [Robotarium pose replay](output/robotarium.html)
 
 ## Replay a corrupted timing
 
@@ -27,7 +27,7 @@ python3 diagnose.py --trace results/traces.jsonl.gz --seed 1000 --round 4
 python3 diagnose.py --trace results/traces.jsonl.gz --seed 1000 --round 4 --policy passive
 ```
 
-Coded dispatch identifies robot 2 and flags R0 on T1 in round 4. Passive dispatch has three disconnected pairs. Open the downloaded [HTML replay](output/replay.html) locally to step through all six policies and the interaction challenge. The moving positions interpolate the simulated service clock. They are schematic.
+Coded dispatch identifies robot 2 and flags R0 on T1 in round 4. Passive dispatch has three disconnected pairs. Open the downloaded [service replay](output/replay.html) locally. Step from round 4 to round 13 to see a stale diagnosis after the cause changes. Hide simulated causes to inspect decoder exclusions on their own. Switch the scenario to Pair interaction at round 4 to see rejection. The service map interpolates simulated phases. The [pose replay](output/robotarium.html) instead shows recorded simulator coordinates.
 
 ## Supply your own records
 
@@ -39,6 +39,10 @@ Use the [JSON example](examples/corrupt.json). Each triple is a zero-based robot
 * `reject` means no fit satisfies the joint assumptions despite enough graph redundancy. An interaction, a jump, a wrong queue correction or too many bad records can all produce this outcome.
 
 [paths.py](paths.py) computes an edge cut and decodes by majority along disjoint paths. [codec.py](codec.py) checks bounded-noise fits by deletion and shortest paths. The latter scales combinatorially with the corruption budget. In `codec.design`, provide a list of allowed matchings for each round, a whole-plan cost and any prior edges. It returns a minimum-cost feasible plan or `None`. [fleet.py](fleet.py) instantiates the design over four rounds with switching and shared-aisle costs. Optimality applies to that frozen forecast and menu.
+
+For three robots and three routes, [horizon.shortest](horizon.py) constructs a shortest correcting plan for any fixed menu of perfect matchings, or reports infeasibility. With one forbidden pair and one record error, the minimum is four rounds. [The drift example](crossover_bound.py) constructs two matching transcripts and computes the minimum diagnostic charge given menus and transition prices known in advance. Run `python3 crossover_bound.py` to see why the two causes can still agree after round five.
+
+The cut condition and path voting have a direct precedent in [Jiang, Tan and Easwaran](https://arxiv.org/abs/2006.15832). The paper develops the eligibility, intervention cost and service results in this setting.
 
 ## What the simulator found
 
@@ -55,6 +59,8 @@ Each of 24 new layouts faces 48 combinations of change time and corruption phase
 
 Passive service always abstained. Both periodic and optimized schedules met the cut requirement. Coded cost less on average than periodic, but more than passive. Of 21,769 coded labels, 888 were wrong, all in windows spanning a change. Withholding scheduled timings on the same coded jobs reduced resolution to 95 of 4,608 episodes. That contrast includes changes in record count and timing. It keeps every physical charge fixed.
 
+In two exploratory [closed-loop comparisons](results/feedback_means.csv), dropping the cut requirement reduced cost by 35.64 units and resolved 149 episodes. Withholding scheduled observations from the controller raised cost by 28.79 units and resolved 49. These policies recompute routes as they run. The [paired comparisons](results/feedback_paired.csv) and [paper](output/pdf/Coded-Fleet.pdf) distinguish these effects from one-step rerouting and from readout masking.
+
 See [aggregate and worst service](results/factorial_means.csv), [paired intervals](results/factorial_paired.csv), [timing cells](results/factorial_cells.csv) and [per-case data](results/factorial.csv.gz). The independent unit for resampling is a layout. The [original study](protocol.md), [order comparisons](results/orders.csv), [equal-volume masks](results/masks.csv), [model checks](results/controls.csv) and [earlier timing study](validation-plan.md) remain available. The two [primary](results/traces.jsonl.gz) and [supplemental](results/additional.jsonl.gz) archives preserve the original 2,640 synthetic service traces.
 
 ## Reproduce
@@ -62,9 +68,10 @@ See [aggregate and worst service](results/factorial_means.csv), [paired interval
 ```sh
 python3 -m unittest -v
 python3 test_replay.py
+python3 test_poses.py
 ```
 
-The second command needs Node.js. To regenerate the stored experiments, run the following in order. These commands replace generated files. The archives were built with Python 3.14. Compressed bytes and floating-point details can vary by platform.
+The last two commands need Node.js. To regenerate the stored experiments, run the following in order. These commands replace generated files. The archives were built with Python 3.14. Compressed bytes and floating-point details can vary by platform.
 
 ```sh
 python3 benchmark.py
@@ -72,9 +79,25 @@ python3 sensitivity.py
 python3 masks.py
 python3 validation.py
 python3 factorial.py --workers 4
+python3 feedback.py --workers 4
 python3 replay.py
+python3 robotarium/playback.py
+python3 robotarium/substitutions.py
 ```
 
 For a single fresh case call `factorial.simulate(3000, 8, 0, "robot-first", "coded")`. Each job includes elapsed time and a separate, possibly corrupted record. Travel already includes detours. Every run charges setup interruptions, queue delays, actual robot time, batch makespan and an eight-unit fee per missed deadline. A failed job finishes and earns no throughput credit.
 
-The [three-lane experiment](robotarium/README.md) uses a separate controller and dependencies. Simulator effects, commanded holds and physical observations must stay separate. No hardware observations are included.
+## Robotarium
+
+The [protocol](robotarium/README.md) documents three standalone scripts verified against the pinned official Python simulator. All 54 jobs completed without simulator warnings or errors. Three separate runs supplied 5,125 pose frames. The baseline requests no delay. The two interventions each command six 45-tick waits. An [offline sensitivity exercise](results/offline_substitutions.csv) alters separate copies of the logs. There are no physical observations or claims about naturally occurring delays.
+
+## Paper
+
+The [source archive](output/Coded-Fleet-source.tar.gz) contains only `main.tex` and `evidence.tex`. All references and vector figures are embedded. With pdfLaTeX installed, use these commands from the repository root.
+
+```sh
+python3 paper/evidence.py --check
+python3 paper/build.py --check
+```
+
+The second command compiles an isolated extraction of the archive three times and checks the final log. To update the tables and repack after changing the study, run both commands without `--check`. The paper is unbranded and has no assigned author list.

@@ -1,0 +1,10 @@
+# Preserve measured bytes for archived checksums, including the simulator's final blank line.
+results/robotarium/*.txt -text whitespace=-blank-at-eof
+results/*.csv -text whitespace=cr-at-eol
+results/*.gz binary
+output/*.tar.gz binary
+output/pdf/*.pdf binary
+*.py text eol=lf
+*.tex text eol=lf
+*.md text eol=lf
+*.html text eol=lf

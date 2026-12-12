@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robotarium simulator · Pose replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f4;color:#142f32;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1104px;margin:auto;padding:28px 24px}
+header,.row,.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:32px;line-height:1.18;font-weight:600;margin:4px 0 0;letter-spacing:-1px}
+p{margin:12px 0}.tag{color:#076456;font-weight:600}.dim,th{color:#526463}
+article,section{padding:20px;border:1px solid #d8e0dd;border-radius:12px;background:white;min-width:0}
+.grid{display:grid;grid-template-columns:1.55fr minmax(348px,1fr);gap:16px}
+article{display:flex;flex-direction:column;justify-content:space-between;background:#102e32;color:#edf7ed;border:none}
+svg{width:100%;height:auto;display:block;margin:12px 0}
+h2{font-size:16px;font-weight:600;margin:0}
+table{width:100%;border-collapse:collapse;text-align:right;font:14px ui-monospace,monospace}
+td,th{padding:12px 0;border-bottom:1px solid #d8e0dd;font-weight:400}
+td:first-child,th:first-child{text-align:left}th[scope=row]{color:#142f32;font-weight:600}
+select,button{padding:8px 12px;min-height:40px;border:1px solid #aebbb7;font:inherit;background:#fff;border-radius:6px;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #bf7522;outline-offset:3px}
+input{flex:1;min-width:88px;accent-color:#076456;cursor:pointer}#play{min-width:84px;background:#076456;color:white;border-color:#076456}
+#batches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px}
+#batches [aria-current=true]{background:#e0f2ec;border-color:#076456;color:#076456}
+small{font-size:14px}#stamp,#clearance{font:14px ui-monospace,monospace}
+.playback{margin:16px 0}.meta{font-size:14px}#phases{min-height:48px}code{overflow-wrap:anywhere}
+@media(max-width:810px){.grid{grid-template-columns:1fr}main{padding:16px 12px}article,section{padding:16px}#batches{grid-template-columns:repeat(3,1fr)}#slider{order:4;flex-basis:100%}}
+@media(max-width:400px){main{padding:12px 8px}.controls{gap:8px}h1{font-size:28px}select,button{padding:8px}td,th{font-size:13px}}
+</style>
+</head>
+<body><main>
+<header>
+ <div><div class="tag">Coded Fleet / Official Python simulator</div><h1>Three-lane pose replay</h1></div>
+ <label>Condition &nbsp;<select id="mode"><option value="baseline">Baseline</option><option value="robot_hold">Hold robot 0</option><option value="route_hold">Hold template 0</option></select></label>
+</header>
+<p class="dim">Each frame uses positions recorded in the Georgia Tech simulator. No physical robot observations are shown.</p>
+<div class="grid">
+ <article><div class="row"><h2 id="batch"></h2><span id="stamp"></span></div>
+  <svg viewBox="0 0 570 372" id="scene" role="img" aria-label="Simulated robot positions in metres"></svg>
+  <div class="row"><small>Home at −0.30 m</small><span id="clearance"></span></div>
+ </article>
+ <section><h2>Return times in ticks</h2>
+ <p class="dim" id="condition"></p>
+ <table aria-label="Completion ticks and commanded holds"><thead><tr><th>Job</th><th>Total</th><th>Hold</th><th>Adjusted</th></tr></thead><tbody id="jobs"></tbody></table>
+ <p id="phases"></p><p class="dim meta" id="measured"></p>
+ <small class="dim">Adjusted time subtracts the commanded hold. It still includes tracking and initialization effects.</small>
+ </section>
+</div>
+<section class="playback">
+ <div class="controls">
+  <button id="play">Play</button><button id="previous" aria-label="Previous tick">←</button><button id="next" aria-label="Next tick">→</button>
+  <input type="range" min="0" step="1" id="slider" aria-label="Controller tick">
+  <select id="rate" aria-label="Playback speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option></select>
+ </div>
+ <div id="batches" role="group" aria-label="Jump to batch"></div>
+</section>
+<p id="details" class="dim meta"></p>
+<p class="dim meta">The colored traces start at the first controller sample of each batch. Circles mark the robots and short dark lines indicate heading. Squares mark the assigned turn points. These pose captures are separate simulator runs from standalone script verification.</p>
+</main>
+<script>
+const runs=/*POSES*/[], $=id=>document.getElementById(id), colors=['#5be3b5','#ffbb68','#a8c4ff'];
+const X=x=>124+280*(x+.30),Y=y=>191-255*y, goal=[-.06,.06,.18];
+let data, tick, starts, batch, active=false, previous=0, carry=0;
+const elapsed=t=>(t*data.time_step_seconds).toFixed(2);
+function draw(){
+ batch=starts.filter(t=>tick>=t).length-1;
+ const rows=data.records.slice(3*batch,3*batch+3), poses=data.poses[tick], local=tick-starts[batch];
+ $('slider').value=tick;
+ $('batch').textContent='Batch '+(batch+1)+' / 6';
+ $('stamp').textContent=elapsed(tick)+' s  ·  Tick '+tick;
+ let lines='', robots='', status=[], clearance=10;
+ for(let i=0;i<3;i++){
+   const p=poses[i],r=rows[i],c=colors[i],x=X(p[0]),y=Y(p[1]),a=-p[2]*180/Math.PI;
+   const turn=X(goal[r.j]), home=X(-.30), lane=Y((i-1)*.48);
+   for(let j=0;j<i;j++)clearance=Math.min(clearance,Math.hypot(p[0]-poses[j][0],p[1]-poses[j][1]));
+   const trail=data.poses.slice(starts[batch],tick+1).map(v=>X(v[i][0]).toFixed(2)+','+Y(v[i][1]).toFixed(2)).join(' ');
+   const state=local<r.imposed_ticks?'Hold':local>=r.total_ticks?'Done':
+    data.poses.slice(starts[batch],tick+1).some(v=>v[i][0]>=goal[r.j]-.012)?'Return':'Outbound';
+   status.push('R'+i+' '+state.toLowerCase());
+   lines+='<line stroke="#658684" stroke-dasharray="5 5" x1="'+home+'" x2="'+turn+'" y1="'+lane+'" y2="'+lane+'"/>'+
+     '<rect x="'+(turn-9)+'" y="'+(lane-9)+'" width="18" height="18" fill="none" stroke="'+c+'" stroke-width="2"/>'+
+     '<text x="22" y="'+(lane+5)+'" fill="'+c+'">R'+i+'</text>'+
+     '<text x="420" y="'+(lane+5)+'" fill="'+c+'">T'+r.j+' · '+state+'</text>'+
+     '<polyline points="'+trail+'" fill="none" stroke-width="2.5" stroke="'+c+'"/>';
+   robots+='<g transform="translate('+x+' '+y+') rotate('+a+')"><circle r="13" fill="'+c+'" stroke="#102e32" stroke-width="2"/><path d="M0 0H11" stroke="#102e32" stroke-width="3"/></g>';
+ }
+ $('scene').innerHTML='<g font-family="system-ui" font-size="15" fill="#eaf5f2"><path d="M124 24V354" stroke="#719492"/>'+lines+robots+'</g>';
+ $('scene').setAttribute('aria-label',status.join(', '));
+ $('phases').textContent='Tick '+local+' of batch '+(batch+1)+' · '+status.join(' · ');
+ $('jobs').innerHTML=rows.map(r=>'<tr><th scope="row">R'+r.i+' → T'+r.j+'</th><td>'+r.total_ticks+'</td><td>'+r.imposed_ticks+'</td><td>'+(r.total_ticks-r.imposed_ticks)+'</td></tr>').join('');
+ $('measured').textContent='Batch time '+elapsed(rows[0].batch_ticks)+' s including the final stop step. Job totals show the completed batch.';
+ $('clearance').textContent='Closest pair '+clearance.toFixed(3)+' m';
+ for(let i=0;i<6;i++)$('batches').children[i].setAttribute('aria-current',String(i===batch));
+}
+function play(value){active=value;previous=performance.now();carry=0;$('play').textContent=value?'Pause':'Play'}
+function go(t){play(false);tick=Math.max(0,Math.min(data.poses.length-1,t));draw()}
+function load(){
+ data=runs.find(r=>r.mode===$('mode').value);
+ let at=0;
+ starts=[];
+ for(let i=0;i<6;i++){starts.push(at);at+=data.records[3*i].batch_ticks}
+ $('condition').textContent=data.mode==='baseline'?'Baseline. No waiting command.':data.mode==='robot_hold'?'Robot 0 receives a 45-tick hold in every batch.':'The robot serving template 0 receives a 45-tick hold.';
+ $('details').textContent='Simulator '+data.revision.slice(0,8)+' · '+at+' recorded ticks · '+elapsed(at)+' s of controller time · minimum separation '+data.min_pair_distance.toFixed(3)+' m · maximum lane deviation '+data.max_lane_deviation.toFixed(3)+' m';
+ $('slider').max=at-1;
+ go(0);
+}
+for(let i=0;i<6;i++){const b=document.createElement('button');b.textContent='Batch '+(i+1);b.onclick=()=>go(starts[i]);$('batches').append(b)}
+$('slider').oninput=e=>go(Number(e.target.value));
+$('mode').onchange=load;
+$('previous').onclick=()=>go(tick-1);$('next').onclick=()=>go(tick+1);
+$('play').onclick=()=>{if(tick===data.poses.length-1)go(0);play(!active)};
+function frame(now){
+ if(active){
+  carry+=Math.max(0,now-previous)*Number($('rate').value)/(1000*data.time_step_seconds);previous=now;
+  if(carry>=1){tick+=Math.floor(carry);carry%=1;if(tick>=data.poses.length-1)go(data.poses.length-1);else draw()}
+ }
+ requestAnimationFrame(frame);
+}
+$('mode').value='baseline';load();requestAnimationFrame(frame);
+</script></body></html>

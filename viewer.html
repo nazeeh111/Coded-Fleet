@@ -1,84 +1,218 @@
-<!doctype html><html lang="en"><meta charset="utf-8">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coded Fleet • Trajectory replay</title>
+<title>Coded Fleet · Trajectory replay</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f3ed;color:#142f32;font:15px system-ui}
-main{max-width:1110px;margin:auto;padding:32px 24px}header,.row,.ctrl{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-h1{font-size:35px;letter-spacing:-1.6px;line-height:1.1;margin:6px 0 9px}h2{font-size:20px;letter-spacing:-.6px;margin:4px 0 15px}
-small, .tag{font:600 11px ui-monospace,monospace;letter-spacing:1.3px;text-transform:uppercase}
-select,button{font:inherit;color:inherit;border:1px solid #b5c4bf;background:white;border-radius:6px;padding:9px 11px;cursor:pointer}button:hover{border-color:#006f61}button:focus-visible{outline:3px solid #e59e39}
-.grid{display:grid;grid-template-columns:1.42fr 1fr;gap:20px;margin:18px 0}
-section{background:white;border-radius:12px;border:1px solid #dbe0db;padding:21px;min-width:0}
-.map{background:#102e32;color:#edf7ed;border:0}svg{display:block;width:100%;height:auto}
-.dim{color:#556d6c;line-height:1.5}.map .dim{color:#acc7c5}table{width:100%;font:13px ui-monospace,monospace;border-collapse:collapse;text-align:right}td,th{padding:9px 0;border-bottom:1px solid #e9eeeb}td:first-child,th:first-child{text-align:left}
-#rail{display:grid;grid-template-columns:repeat(24,1fr);gap:4px;margin:15px 0}#rail button{font-size:12px;padding:10px 0;background:#eff2ef;border:0;border-bottom:4px solid #ccdad7}#rail button.p{background:#dfedfa}#rail button.good{border-color:#08836c}#rail button.bad{border-color:#c94432}#rail button.sel{outline:2px solid #152e32;outline-offset:1px}
-#play{min-width:88px;background:#076456;color:white}input{accent-color:#076456;min-width:80px;flex:1}#result{font-size:25px;font-weight:650;letter-spacing:-1px;margin:6px 0}#note{min-height:46px;font-size:14px}
-#foot{font-size:13px;margin-top:12px}.tag{color:#0f7567}
-@media(max-width:760px){.grid{grid-template-columns:1fr}#rail{grid-template-columns:repeat(12,1fr)}main{padding:16px 10px}section{padding:15px}h1{font-size:29px}}
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#142f32;--dim:#526463;--teal:#076456;--line:#d8e0dd;--red:#a13823}
+body{margin:0;background:#f5f6f4;color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1216px;margin:auto;padding:28px 24px 44px}
+header,.row,.ctrl,.filters,label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:12px}.filters{justify-content:flex-start;gap:16px}
+h1{font-size:32px;line-height:1.15;letter-spacing:-1px;margin:4px 0 0;font-weight:600}
+h2{font-size:16px;line-height:1.25;margin:0;font-weight:600}.tag{color:var(--teal);font-weight:600}
+label{font-size:14px;gap:8px}
+select,button{font:inherit;font-weight:500;color:inherit;border:1px solid #adbdba;background:white;border-radius:6px;padding:8px 12px;min-height:40px;cursor:pointer}
+select{max-width:100%}button:hover:not(:disabled),select:hover{border-color:var(--teal)}
+button:disabled,select:disabled{cursor:default;opacity:.54}
+:focus-visible{outline:3px solid #be7416;outline-offset:3px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(396px,1fr);gap:16px;margin:16px 0}
+section,details{background:white;border-radius:12px;border:1px solid var(--line);padding:20px;min-width:0}
+.map{background:#102e32;color:#edf7ed;border:0;display:flex;flex-direction:column;justify-content:space-between}
+svg{display:block;width:100%;height:auto}.dim{color:var(--dim)}.map .dim{color:#bdd2cf}
+#kind,#clock,#cut,.num{font:14px ui-monospace,monospace}.map #kind{color:#a6dbcd}
+table{width:100%;font:14px ui-monospace,monospace;border-collapse:collapse;text-align:right}
+td,th{padding:10px 0;border-bottom:1px solid #e2e9e5}th{font-weight:500;color:var(--dim)}
+td:first-child,th:first-child{text-align:left}th[scope=row]{color:var(--ink);font-weight:600}
+#result{font-size:26px;font-weight:600;line-height:1.25;margin:12px 0 4px}
+#note{min-height:44px;font-size:14px}#cost{font-size:14px;margin:12px 0 4px}
+#totals,#legend,#foot,#flags,#truth,#effect,#windowText,#known{font-size:14px}
+#flags{color:var(--teal);font-weight:500;margin:8px 0 0}
+#rail{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:6px;margin:16px 0 12px}
+#rail button{font-size:13px;padding:8px 0;background:#f1f3f2;border:0;border-bottom:4px solid #c4cecc}
+#rail button.p{background:#dfedfa}#rail button.good{border-color:#08836c}
+#rail button.bad{border-color:#bb4025}#rail button[aria-current=true]{outline:2px solid var(--ink);outline-offset:1px}
+#rail button:focus-visible{box-shadow:0 0 0 4px #e0a04a}
+#play{min-width:84px;background:var(--teal);border-color:var(--teal);color:white}
+input{accent-color:var(--teal);cursor:pointer}input[type=range]{min-width:88px;flex:1;height:24px}
+input[type=checkbox]{height:16px;width:16px;margin:0}
+#foot{margin-top:12px}details{margin-top:16px}summary{cursor:pointer;font-size:16px;font-weight:600}
+.checks{display:grid;grid-template-columns:minmax(200px,1fr) 2fr;gap:24px;margin-top:12px;align-items:center}
+#matrix th,#matrix td{text-align:center;padding:6px}#matrix .used{background:#e2f3ee}
+#matrix .blocked{background:#f2f4f3;color:var(--dim)}
+#matrix .cross{box-shadow:inset 0 -3px #197c6f}
+.checks p{margin:8px 0}
+.alert{color:var(--red)}.teal{color:var(--teal)}
+@media(max-width:940px){#rail{grid-template-columns:repeat(12,1fr)}.grid{grid-template-columns:1fr 1fr}section,details{padding:16px} .filters{gap:12px}}
+@media(max-width:780px){.grid,.checks{grid-template-columns:1fr}main{padding:20px 12px}h1{font-size:28px}.grid{gap:12px;margin:12px 0}.ctrl{gap:8px}.filters{width:100%}#seek{flex-basis:100%;order:5}#rail{grid-template-columns:repeat(8,1fr)}}
+@media(max-width:440px){#rail{grid-template-columns:repeat(6,1fr)}section,details{padding:12px}table,#clock,#cut{font-size:12px}#result{font-size:23px}.filters label{justify-content:space-between;flex:1 1 100%}.filters select{width:66%}#play{min-width:68px}select,button{padding:8px}#rail button{min-height:40px}}
 </style>
+</head>
+<body>
 <main>
-<header><div><span class="tag">Coded Fleet &nbsp; / &nbsp; Simulation 1000</span><h1>Trajectory replay</h1></div>
-<label>Dispatch &nbsp;<select id="policy" aria-label="Dispatch policy"></select></label></header>
-<div class="dim">Three depot-return jobs per round. Paths reconstruct the synthetic service clock. No hardware telemetry.</div>
+<header>
+ <div><div id="identity" class="tag"></div><h1>Trajectory replay</h1></div>
+ <div class="filters">
+  <label>Scenario <select id="scenario" aria-label="Scenario">
+   <option value="robot-first">Robot then route</option><option value="route-first">Route then robot</option>
+   <option value="interaction">Pair interaction</option><option value="clean">No slowdown</option>
+  </select></label>
+  <label>Dispatch <select id="policy" aria-label="Dispatch policy"></select></label>
+ </div>
+</header>
+<div class="row dim"><span>Three depot returns per round. Paths follow a simulated clock, with no hardware telemetry.</span>
+ <label><input type="checkbox" id="show" checked>Show simulated causes and alterations</label>
+</div>
 <div class="grid">
-<section class="map"><div class="row"><small id="round"></small><span id="kind"></span></div>
-<svg viewBox="0 0 540 293" id="map" role="img" aria-label="Animated assignments, robots and stations"></svg>
-<div class="row dim"><span id="clock"></span><span id="truth"></span></div></section>
-<section><div class="row"><small>End-of-round diagnosis</small><span id="cut"></span></div>
-<div id="result"></div><div id="note" class="dim"></div>
-<table><thead><tr><th>Job</th><th>Queue</th><th>Actual</th><th>Log</th><th>Late</th></tr></thead><tbody id="jobs"></tbody></table>
-<p id="cost"></p><div class="dim" id="totals"></div></section></div>
-<section>
-<div class="ctrl"><button id="play">Play</button><button id="prev" aria-label="Previous round">←</button><button id="next" aria-label="Next round">→</button>
-<input type="range" aria-label="Position in round" id="seek" min="0" max="1000" value="0">
-<select aria-label="Playback rate" id="speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option></select></div>
-<div id="rail"></div>
-<div class="dim">Blue cells mark scheduled crossovers. Underlines show correct labels in green, errors or model rejections in red, and abstentions in gray.</div>
+ <section class="map">
+  <div class="row"><h2 id="round"></h2><span id="kind"></span></div>
+  <svg viewBox="0 0 552 294" id="map" role="img" aria-label="Depot to route movements"></svg>
+  <div class="row dim"><span id="clock"></span><span id="truth"></span></div>
+ </section>
+ <section>
+  <div class="row"><h2>End-of-round diagnosis</h2><span id="cut"></span></div>
+  <div aria-live="polite"><div id="result"></div><div id="note" class="dim"></div></div>
+  <table aria-label="Round jobs in seconds"><thead><tr><th>Job</th><th>Queue</th><th>Actual</th><th>Log</th><th>Late</th></tr></thead><tbody id="jobs"></tbody></table>
+  <p id="flags"></p>
+  <div id="cost"></div><div class="dim" id="totals"></div>
+ </section>
+</div>
+<section aria-label="Playback">
+ <div class="ctrl">
+  <button id="play">Play</button><button id="prev" aria-label="Previous round">←</button><button id="next" aria-label="Next round">→</button>
+  <input type="range" aria-label="Position in round" id="seek" min="0" max="1000" value="0">
+  <select aria-label="Playback rate" id="speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option></select>
+ </div>
+ <div id="rail" role="group" aria-label="Choose a round"></div>
+ <div id="legend" class="dim"></div>
 </section>
-<div id="foot" class="dim">Times in seconds. The log includes record corruption. Late jobs incur the full service time and an 8-unit fee. The right panel shows the completed round even when paused mid-trip.</div>
+<details open>
+ <summary>Assignment evidence and charges</summary>
+ <div class="checks">
+  <table id="matrix" aria-label="Records per robot and route in this window"></table>
+  <div><p id="windowText"></p><p id="known" class="dim"></p><p id="effect" class="dim"></p></div>
+ </div>
+</details>
+<div id="foot" class="dim">The diagnosis uses completed rounds even when playback is paused mid-trip. Durations are in seconds. Each late job finishes, incurs an 8-unit fee and earns no throughput credit. Detours are included in travel.</div>
 </main>
 <script>
-const samples=/*DATA*/[], $=id=>document.getElementById(id), colors=['#5be3b5','#ffbb68','#a8c4ff'];
-let data=samples[4], idx=3, f=.38, active=false, last=0;
-const fmt=x=>x.toFixed(2), nameOf=s=>s==='interaction'?'Pair interaction':s==='?'?'Unresolved':(s[0]==='T'?'Route ':'Robot ')+s[1];
-samples.forEach((d,i)=>$('policy').add(new Option(d.scenario==='interaction'?'Coded · interaction':d.policy[0].toUpperCase()+d.policy.slice(1),i)));
-$('policy').value='4';
+const samples=/*DATA*/[], $=id=>document.getElementById(id);
+const colors=['#5be3b5','#ffbb68','#a8c4ff'], fmt=x=>x.toFixed(2);
+const nameOf=s=>s==='interaction'?'Pair interaction':s==='none'?'No slowdown':s==='?'?'Unresolved':(s[0]==='T'?'Route ':'Robot ')+s.slice(1);
+const pair=(i,j)=>'R'+i+' → T'+j;
+let data=samples.find(d=>d.policy==='coded'&&d.scenario==='robot-first'), idx=3, f=.38, active=false, last=0;
+$('identity').textContent='Coded Fleet  /  Simulation '+data.layout.seed;
+$('scenario').value=data.scenario;
+$('show').checked=true;
+function loadScenario(){
+ const group=samples.filter(d=>d.scenario===$('scenario').value);
+ const old=data.policy;
+ data=group.find(d=>d.policy===old)||group[0];
+ $('policy').replaceChildren();
+ group.forEach(d=>$('policy').add(new Option(d.policy[0].toUpperCase()+d.policy.slice(1),d.policy)));
+ $('policy').value=data.policy;
+ $('policy').disabled=group.length===1;
+}
+function evidence(r){
+ const d=r.decoded, h=data.rounds.slice(idx+1-d.window,idx+1).flatMap(x=>x.jobs);
+ const order=[0,1,2], counts=order.map(()=>[0,0,0]);
+ h.forEach(j=>counts[j.i][j.j]++);
+ const crosses=(i,j)=>d.side.robots.includes(i)!==d.side.routes.includes(j);
+ function cell(i,j){
+   const n=counts[i][j], blocked=data.layout.forbidden[0]===i&&data.layout.forbidden[1]===j;
+   return '<td class="'+(blocked?'blocked':n?'used':'')+(n&&crosses(i,j)?' cross':'')+'">'+(blocked?'×':n)+'</td>';
+ }
+ $('matrix').innerHTML='<thead><tr><th>Jobs</th><th>T0</th><th>T1</th><th>T2</th></tr></thead><tbody>'+
+   order.map(i=>'<tr><th scope="row">R'+i+'</th>'+order.map(j=>cell(i,j)).join('')+'</tr>').join('')+'</tbody>';
+ const side=[...d.side.robots.map(i=>'R'+i),...d.side.routes.map(j=>'T'+j)].join(', ');
+ $('windowText').textContent='Rounds '+(idx+2-d.window)+'–'+(idx+1)+' · '+h.length+' timings. The minimum cut separates {'+side+'} from the remaining vertices. '+d.cut+' records cross it. '+(d.identifiable?'Enough for one arbitrary error in the static model.':'At least three are needed to correct one error.');
+ const sum=k=>r.jobs.reduce((a,j)=>a+j[k],0);
+ $('known').textContent='Cells count timings. × marks an ineligible job. Underlined cells cross the cut. Round cost = '+fmt(sum('elapsed'))+' robot time + '+fmt(r.duration)+' wall time + '+fmt(sum('penalty'))+' fees.';
+ $('effect').textContent=data.policy!=='coded'?'Use coded dispatch to compare the same trips with fewer timing records.':
+   'With scheduled records hidden, the observer reports '+nameOf(r.masked.label).toLowerCase()+' (cut '+r.masked.cut+'). '+(r.probe?
+    'One-step saving against greedy routing, '+fmt(r.immediate)+'.':'One-step saving from the full history, '+fmt(r.information)+'.');
+}
 function render(){
- const r=data.rounds[idx],d=r.diagnosis;
- $('round').textContent='Round '+(idx+1)+' / 24';$('kind').textContent=r.probe?'Crossover block':'Service';
- $('truth').textContent='Simulated cause · '+nameOf(r.truth);
- $('cut').textContent='Min cut '+d.cut+' / need 3';
- $('result').textContent=d.status==='reject'?'Model rejected':nameOf(d.label);
- $('note').textContent=d.status==='given'?'Oracle receives the cause before dispatch.':d.status==='insufficient'?'Too few independent assignments in the last five rounds.':d.status==='reject'?'No additive fit within the noise, drift and error limits.':(d.label==='?'?'No unique separated maximum. ':d.label===r.truth?'Matches the simulated cause. ':'Incorrect attribution. ')+d.bad.length+' required record exclusions in the window.';
- $('jobs').innerHTML=r.jobs.map(j=>'<tr><td style="font-weight:bold">R'+j.i+' → T'+j.j+'</td><td>'+fmt(j.queue)+'</td><td>'+fmt(j.elapsed)+'</td><td style="color:'+(j.corruption?'#ba3725':'inherit')+'">'+fmt(j.record)+'</td><td>'+(j.failed?'Yes':'–')+'</td></tr>').join('');
- const sum=k=>r.jobs.reduce((a,b)=>a+b[k],0);
- $('cost').textContent='Cost '+fmt(r.cost)+'  ·  Detours '+fmt(sum('detour'))+' s  ·  Setup '+fmt(sum('setup'))+' s';
+ const r=data.rounds[idx], d=r.diagnosis, proof=r.decoded, show=$('show').checked;
+ $('round').textContent='Round '+(idx+1)+' / '+data.rounds.length;
+ $('kind').textContent=r.probe?'Scheduled block':'Ordinary service';
+ const altered=r.jobs.filter(j=>j.corruption).map(j=>'log '+pair(j.i,j.j)+' '+(j.corruption>0?'+':'')+fmt(j.corruption)+' s');
+ $('truth').textContent=show?[nameOf(r.truth),...altered].join(' · '):'Simulation labels hidden';
+ $('cut').textContent='Cut '+proof.cut+' / need 3';
+ $('result').textContent=d.status==='reject'?'Model rejected':d.status==='insufficient'?'Insufficient coverage':nameOf(d.label);
+ $('result').className=d.status==='reject'||(show&&d.label!=='?'&&d.label!==r.truth)?'alert':'';
+ $('note').textContent=d.status==='given'?'The oracle knows the cause before dispatch. The cut still describes the recorded jobs.':
+   d.status==='insufficient'?'These assignments cannot guarantee correction of one arbitrary record.':
+   d.status==='reject'?'No additive fit meets all noise, drift and corruption bounds.':
+   d.label==='?'?'No single cause clears the one-second separation rule.':
+   !show?'The estimated effect clears the separation rule.':d.label===r.truth?'The label matches the simulated cause.':'Incorrect attribution. The timing window may still contain the old cause.';
+ $('jobs').innerHTML=r.jobs.map(j=>'<tr><th scope="row">'+pair(j.i,j.j)+'</th><td>'+fmt(j.queue)+'</td><td>'+(show?fmt(j.elapsed):'–')+'</td><td class="'+(show&&j.corruption?'alert':'')+'">'+fmt(j.record)+'</td><td>'+(j.failed?'Yes':'No')+'</td></tr>').join('');
+ $('flags').textContent=proof.status==='ok'?(proof.bad_jobs.length?'Decoder exclusion · '+proof.bad_jobs.map(j=>'Round '+j.round+', '+pair(j.robot,j.route)).join(', '):'No record must be excluded'):'No certified record attribution';
+ const sum=k=>r.jobs.reduce((a,j)=>a+j[k],0);
+ $('cost').textContent='Cost '+fmt(r.cost)+'  ·  Detour '+fmt(sum('detour'))+' s  ·  Setup '+fmt(sum('setup'))+' s';
  const past=data.rounds.slice(0,idx+1);
- $('totals').textContent='Through round '+(idx+1)+'   ·   '+fmt(60*past.flatMap(x=>x.jobs).filter(j=>!j.failed).length/past.reduce((a,b)=>a+b.duration,0))+' successful jobs/min';
- $('rail').replaceChildren();
- data.rounds.forEach((x,k)=>{const b=document.createElement('button');b.textContent=k+1;b.className=(k===idx?'sel ':'')+(x.probe?'p ':'')+(x.diagnosis.label===x.truth?'good':x.diagnosis.label!=='?'||x.diagnosis.status==='reject'?'bad':'');b.onclick=()=>jump(k);$('rail').append(b)});
- draw()
+ $('totals').textContent=fmt(60*past.flatMap(x=>x.jobs).filter(j=>!j.failed).length/past.reduce((a,b)=>a+b.duration,0))+' successful jobs/min through round '+(idx+1);
+ $('prev').disabled=idx===0;
+ $('next').disabled=idx===data.rounds.length-1;
+ $('legend').textContent='Blue cells mark scheduled batches. '+(show?'Green underlines mark correct labels, red marks a wrong label or rejection, and gray marks abstention.':'Red underlines mark model rejections. Outcome colors are hidden.');
+ const buttons=$('rail').children;
+ data.rounds.forEach((x,k)=>{
+   const b=buttons[k], diag=x.diagnosis;
+   const status=diag.status==='reject'?'rejected':diag.label==='?'?'unresolved':!show?'labeled':diag.label===x.truth?'correct':'incorrect';
+   b.className=(x.probe?'p ':'')+(status==='correct'?'good':status==='incorrect'||status==='rejected'?'bad':'');
+   b.setAttribute('aria-current',String(k===idx));
+   b.title='Round '+(k+1)+(x.probe?', scheduled':'')+', '+status;
+   b.setAttribute('aria-label',b.title);
+ });
+ evidence(r);
+ draw();
 }
 function draw(){
- let r=data.rounds[idx],t=r.duration*f;
- $('seek').value=1000*f;$('clock').textContent=fmt(t)+' / '+fmt(r.duration)+' s';
- let bg='',fg='';
- for(let j of r.jobs){
- const c=colors[j.i],g=data.layout.gates[j.j],x0=61,y0=48+j.i*96,x1=225+g[0]*134,y1=48+g[1]*80;
- let u=t-j.setup-j.queue,half=j.travel/2,stay=j.elapsed-j.travel-j.setup-j.queue;
- let a=Math.max(0,Math.min(1,u/half,(j.elapsed-t)/half)),x=x0+(x1-x0)*a,y=y0+(y1-y0)*a;
- let label=t<j.setup?'Setup':u<0?'Queue':u<half?'Outbound':u<half+stay?'Service':t<j.elapsed?'Return':j.failed?'Late':'Done';
- bg+='<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'" stroke="'+c+'" stroke-dasharray="5 5" stroke-width="2" opacity=".58"/><circle cx="'+x0+'" cy="'+y0+'" r="16" fill="none" stroke="'+c+'"/><rect x="'+(x1-17)+'" y="'+(y1-17)+'" width="34" height="34" rx="6" fill="#204549" stroke="'+c+'"/><text x="'+(x1+26)+'" y="'+(y1+5)+'">T'+j.j+'</text><text x="32" y="'+(y0+34)+'" fill="'+c+'" font-size="12">'+label+'</text>';
- fg+='<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+c+'" stroke="#102e32" stroke-width="2"/><text x="'+x+'" y="'+(y+4)+'" fill="#102e32" text-anchor="middle" font-size="12" font-weight="700">R'+j.i+'</text>'
+ const r=data.rounds[idx], t=r.duration*f;
+ $('seek').value=1000*f;
+ $('clock').textContent=fmt(t)+' / '+fmt(r.duration)+' s';
+ let bg='',fg='',states=[];
+ for(const j of r.jobs){
+   const c=colors[j.i], g=data.layout.gates[j.j], x0=68, y0=44+j.i*96, x1=256+g[0]*132, y1=48+g[1]*80;
+   const u=t-j.setup-j.queue, half=j.travel/2, stay=j.elapsed-j.travel-j.setup-j.queue;
+   const a=Math.max(0,Math.min(1,u/half,(j.elapsed-t)/half)),x=x0+(x1-x0)*a,y=y0+(y1-y0)*a;
+   const label=t<j.setup?'Setup':u<0?'Queue':u<half?'Outbound':u<half+stay?'Service':t<j.elapsed?'Return':j.failed?'Late':'Done';
+   states.push(pair(j.i,j.j)+' '+label);
+   bg+='<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'" stroke="'+c+'" stroke-dasharray="5 5" stroke-width="2" opacity=".65"/><circle cx="'+x0+'" cy="'+y0+'" r="17" fill="none" stroke="'+c+'"/><rect x="'+(x1-19)+'" y="'+(y1-19)+'" width="38" height="38" rx="6" fill="#204549" stroke="'+c+'"/><text x="'+(x1+30)+'" y="'+(y1+5)+'">T'+j.j+'</text><text x="68" text-anchor="middle" y="'+(y0+38)+'" fill="'+c+'" font-size="14">R'+j.i+' · '+label+'</text>';
+   fg+='<circle cx="'+x+'" cy="'+y+'" r="16" fill="'+c+'" stroke="#102e32" stroke-width="2"/><text x="'+x+'" y="'+(y+5)+'" fill="#102e32" text-anchor="middle" font-size="14" font-weight="600">R'+j.i+'</text>';
  }
- $('map').innerHTML='<g font-family="system-ui" fill="#e4f0eb">'+bg+fg+'</g>'
+ $('map').innerHTML='<g font-family="system-ui" fill="#e4f0eb">'+bg+fg+'</g>';
+ $('map').setAttribute('aria-label',states.join(', '));
 }
-function jump(k){idx=Math.max(0,Math.min(23,k));f=0;render()}
+function jump(k){idx=Math.max(0,Math.min(data.rounds.length-1,k));f=0;render()}
 function toggle(on){active=on;$('play').textContent=on?'Pause':'Play';last=performance.now()}
-$('play').onclick=()=>{if(idx===23&&f>=1)jump(0);toggle(!active)};
-$('next').onclick=()=>jump(idx+1);$('prev').onclick=()=>jump(idx-1);
-$('seek').oninput=e=>{f=+e.target.value/1000;draw()};
-$('policy').onchange=e=>{data=samples[+e.target.value];render()};
-function frame(now){if(active){f+=Math.max(0,now-last)*Number($('speed').value)/1000/data.rounds[idx].duration;last=now;if(f>=1){if(idx<23)jump(idx+1);else{f=1;toggle(false)}}draw()}requestAnimationFrame(frame)}
-render();requestAnimationFrame(frame);
-</script></html>
+data.rounds.forEach((r,k)=>{
+ const b=document.createElement('button');b.textContent=k+1;b.onclick=()=>{toggle(false);jump(k)};
+ $('rail').append(b);
+});
+$('play').onclick=()=>{if(idx===data.rounds.length-1&&f>=1)jump(0);toggle(!active)};
+$('next').onclick=()=>{toggle(false);jump(idx+1)};
+$('prev').onclick=()=>{toggle(false);jump(idx-1)};
+$('seek').oninput=e=>{toggle(false);f=+e.target.value/1000;draw()};
+$('policy').onchange=()=>{toggle(false);data=samples.find(d=>d.scenario===$('scenario').value&&d.policy===$('policy').value);render()};
+$('scenario').onchange=()=>{toggle(false);loadScenario();render()};
+$('show').onchange=render;
+function frame(now){
+ if(active){
+   let elapsed=f*data.rounds[idx].duration+Math.max(0,now-last)*Number($('speed').value)/1000;
+   last=now;
+   const previous=idx;
+   while(idx<data.rounds.length-1&&elapsed>=data.rounds[idx].duration){
+     elapsed-=data.rounds[idx].duration;idx++;
+   }
+   f=Math.min(1,elapsed/data.rounds[idx].duration);
+   if(f>=1)toggle(false);
+   if(previous!==idx)render();else draw();
+ }
+ requestAnimationFrame(frame);
+}
+loadScenario();render();requestAnimationFrame(frame);
+</script>
+</body></html>

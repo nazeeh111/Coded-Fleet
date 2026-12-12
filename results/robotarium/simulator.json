@@ -1,0 +1,99 @@
+{
+  "source": "official-simulator",
+  "revision": "2b1b6136a242c164e53081b794ebf10d904cbaae",
+  "python": "3.12.13",
+  "packages": {
+    "numpy": "2.5.5",
+    "matplotlib": "3.11.2",
+    "cvxopt": "1.3.3"
+  },
+  "conditions": [
+    {
+      "mode": "baseline",
+      "script_sha256": "57a09f1a303a15b0ac7e01c4d09767e0fce30bddd30d294297683d38abdd74d4",
+      "log_sha256": "1da9c1267f7eb9a82f2e07e4071577952e3dbbf00d5135395b1621c5dc2fcdb7",
+      "jobs": 18,
+      "controller_ticks": 1684,
+      "commanded_hold_ticks": 0,
+      "raw_ticks": [
+        137,
+        204,
+        287,
+        206,
+        278,
+        134,
+        278,
+        134,
+        206,
+        134,
+        206,
+        278,
+        206,
+        279,
+        134,
+        278,
+        132,
+        206
+      ],
+      "cut": 6
+    },
+    {
+      "mode": "robot_hold",
+      "script_sha256": "b114ccd82267a53f4edec39b09479e4ce6a9d56f277b3f43e50073b872493a22",
+      "log_sha256": "e8c529e6e9422ff184ffb8eda4bbaaaa55a5c07a2b188c95a096544bc6130c3a",
+      "jobs": 18,
+      "controller_ticks": 1761,
+      "commanded_hold_ticks": 270,
+      "raw_ticks": [
+        175,
+        214,
+        275,
+        251,
+        278,
+        134,
+        323,
+        132,
+        206,
+        177,
+        206,
+        278,
+        251,
+        278,
+        134,
+        323,
+        132,
+        206
+      ],
+      "cut": 6
+    },
+    {
+      "mode": "route_hold",
+      "script_sha256": "37c0039968b4205d03ba90666935e2fdc55de6e6af16e5599460d50c6fbdef86",
+      "log_sha256": "5343ce60a6798004ae61e9b041dbc29d89a84a4bab48fff95f451bda2b56b354",
+      "jobs": 18,
+      "controller_ticks": 1679,
+      "commanded_hold_ticks": 270,
+      "raw_ticks": [
+        188,
+        209,
+        277,
+        206,
+        280,
+        179,
+        278,
+        179,
+        206,
+        177,
+        206,
+        280,
+        206,
+        280,
+        179,
+        278,
+        179,
+        206
+      ],
+      "cut": 6
+    }
+  ]
+}

@@ -1,0 +1,788 @@
+% Compile with pdfLaTeX. All figures and references are included in the source.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=14pt,footskip=28pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\newcommand{\DoNotLoadEpstopdf}{}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Error-correcting assignments for robot fleets},pdfauthor={}}
+\input{evidence}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\mc}{\mathcal C}
+\newcommand{\menu}{\mathcal M}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\captext}[1]{\par\smallskip\begin{minipage}{.97\linewidth}\small #1\end{minipage}}
+\setlength{\parindent}{1.1em}
+\setlength{\parskip}{2.5pt}
+\setlength{\abovedisplayskip}{7pt}
+\setlength{\belowdisplayskip}{7pt}
+\renewcommand{\arraystretch}{1.14}
+\definecolor{ink}{HTML}{193848}
+\definecolor{probe}{HTML}{006D67}
+\definecolor{hot}{HTML}{973D2A}
+\definecolor{ice}{HTML}{F1F4F5}
+\raggedbottom
+\clubpenalty=10000
+\widowpenalty=10000
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Error-correcting assignments for robot fleets\par}
+\end{center}
+\begin{abstract}
+Repeated service on a familiar route can leave a robot delay indistinguishable
+from a route delay. We plan eligible jobs so their timing records form an
+error-correcting code. After a sign change, the static problem is graph
+synchronization. We prove the exact cut criterion for repeated assignments,
+give a path decoder and characterize the shortest correcting block for every
+fixed three-by-three menu. For two drifting alternatives we derive an attainable
+diagnostic charge bound. A bounded-noise decoder reports both uncertainty
+and incompatibility with the model. Across 24 fresh simulated layouts and
+48 timing conditions, optimized and fixed periodic crossovers both resolved
+all 4,608 fault episodes per policy. Optimization saved 8.32 cost units per
+run relative to the default periodic order but cost 84.46 more than passive
+service, which always abstained. All 888 incorrect optimized-policy labels
+came from windows straddling a change. The evidence concerns synchronous
+simulation. Physical validation remains open.
+\end{abstract}
+
+\section{When useful work is diagnostic}
+Suppose a robot always serves the same station and returns three seconds late.
+Replacing the battery and clearing an obstructed route are different responses.
+Even a long record of perfect timings on that one assignment can give the
+same evidence for either response. Sending the robot to a second station
+helps, but a single erroneous record can then determine the answer.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\foreach \offset/\title in {0/{Repeat home jobs},5.35/{Rotate the jobs},10.7/{Three-round union}}{
+ \begin{scope}[shift={(\offset,0)}]
+ \node[font=\small\bfseries] at (1.5,.56) {\title};
+ \foreach \i in {0,1,2}{
+  \node[left] at (.28,-.76*\i) {$R_{\i}$};
+  \node[right] at (2.72,-.76*\i) {$T_{\i}$};
+ }
+ \end{scope}}
+\foreach \i in {0,1,2}{
+ \draw[line width=1.35pt,ink] (.34,-.76*\i)--(2.66,-.76*\i);
+ \pgfmathtruncatemacro{\j}{mod(\i+1,3)}
+ \draw[line width=1.25pt,probe] (5.69,-.76*\i)--(8.01,-.76*\j);
+ \foreach \k in {0,1,2}{
+  \draw[ink!60,line width=.65pt] (11.04,-.76*\i)--(13.36,-.76*\k);
+ }
+}
+\draw[probe,line width=1.45pt] (11.04,0)--(13.36,-.76);
+\draw[probe,line width=1.45pt] (11.04,0)--(13.36,0);
+\draw[probe,line width=1.45pt] (11.04,0)--(13.36,-1.52);
+\foreach \offset in {0,5.35,10.7}{
+ \foreach \i in {0,1,2}{
+  \fill[ink] (\offset+.34,-.76*\i) circle (2.7pt);
+  \fill[ink] (\offset+2.66,-.76*\i) ++(-.082,-.082) rectangle ++(.164,.164);
+ }}
+\end{tikzpicture}
+\captext{\textbf{Figure 1.} With all pairs eligible, three cyclic matchings
+serve nine jobs. The right graph has minimum cut three. The highlighted edges
+form a cut isolating robot 0. Repeating only the left matching leaves cut zero.}
+\end{center}
+
+Adaptive allocation can learn robot capabilities from progress during
+execution \cite{emam}. Here we ask when dispatch itself supplies the
+contrasts needed to assign a cause. The graph principle has a direct
+precedent. Jiang, Tan and Easwaran \cite[Theorems 3--4]{jiang} give the
+edge-connectivity threshold and a disjoint-path voting rule for clock
+offsets. Chen, Suh and Goldsmith \cite{chen} relate stochastic pairwise
+recovery to channel divergence and cuts. Agarwal et al.\ \cite{agarwal}
+analyze cut majorities for adversarial ranking data.
+
+Our contribution is to put those measurements inside constrained service.
+We price ordered matchings with interference, quantify the evidence lost
+to drift, and separate changes to the physical work from changes to the
+records an observer can use.
+
+\newpage
+\section{What an assignment graph identifies}
+Let $G=(R\sqcup T,E)$ contain \emph{all} target robots and routes, including
+isolated vertices. Each retained job is one edge. Multiple timings of a
+pair are parallel edges. Remove missing records. Subtract an independently
+known offset $c_e$ for work, travel, setup and congestion from recorded time
+$Y_e$. The exact static model is
+\begin{equation}
+ y_e=Y_e-c_e=a_i+b_j+z_e=x_{R_i}-x_{T_j}+z_e,\qquad
+ x=(a,-b),\qquad \|z\|_0\le s. \label{eq:model}
+\end{equation}
+Here $\|z\|_0$ counts nonzero alterations, which can have arbitrary signs
+and sizes. Write $Bx$ for the vector of oriented differences. Adding one
+constant to all potentials preserves $Bx$. Fix $x_{R_0}=0$. Only contrasts
+within each class and robot--route sums have an absolute interpretation
+without further calibration. Let $\lambda(G)$ be the minimum number of edges
+across a nonempty proper vertex cut, with multiplicity.
+
+\begin{theorem}[Uniform static recovery]\label{thm:static}
+For an integer $s\ge0$, every anchored $x$ and every alteration vector
+in \eqref{eq:model} can be uniquely recovered if and only if
+$\lambda(G)\ge 2s+1$.
+\end{theorem}
+\begin{proof}
+For distinct anchored vectors the difference $h$ is nonconstant.
+Threshold $h$ strictly between two attained values. Every edge crossing
+the resulting cut has $(Bh)_e\ne0$. Conversely the indicator of a minimum
+side, shifted to vanish at the anchor, changes just the crossing predictions.
+Thus $\min_{h\ne0,\,h_{R_0}=0}\|Bh\|_0=\lambda(G)$, even when disconnected.
+If this exceeds $2s$, two feasible explanations cannot differ because the
+union of their exception sets has size at most $2s$. Otherwise split the
+disagreements of a minimizing pair into two sets of size at most $s$.
+Use one world's predictions on the first set and the other's on the second,
+keeping the common predictions elsewhere. The same record admits both
+worlds. For unique $x$, subtraction gives $z=y-Bx$.
+\end{proof}
+
+\paragraph{Constructive decoding.}
+Orient each edge from robot to route. For each vertex $v$ other than the
+anchor, find $2s+1$ edge-disjoint paths from the anchor to $v$. They exist
+by the integral max-flow min-cut theorem with one undirected unit per record.
+Subtract $y_e$ on forward traversals and add it on reverse traversals.
+Clean paths telescope to $x_v$. At most $s$ paths to this target meet
+alterations, so the median is correct. Paths for different targets may reuse
+edges. Reject if the recovered residual has more than $s$ nonzeros. Every
+feasible explanation would have won each vote.
+
+The smallest anchor-to-target cut is a global minimum cut. The implementation
+uses at most $\delta$ unit augmentations per target, where $\delta$ is the
+minimum degree. Each search or path extraction costs $O(|V|+|E|)$. Below
+threshold it returns a cut and a synthetic ambiguous transcript. A specific
+input on such a graph might still have a unique explanation.
+
+\paragraph{An example.}
+Suppose the three rows of corrected times are $(0,3,6)$, $(2,5,100)$ and
+$(4,7,10)$. The three paths through one route each estimate $a_1-a_0$
+as $2,2,94$. The median gives $2$. Decoding all vertices gives
+$a=(0,2,4)$ and $b=(0,3,6)$. Record 5 in zero-based row order has error
+$+92$ and a corrected value of $8$.
+
+\newpage
+\section{Pricing redundancy under eligibility}
+At dispatch $t$ the menu $\menu_t$ lists feasible batches. It can encode
+job eligibility, capacity and required service. A schedule $p_{1:H}$ adds
+the multiset of jobs in those batches to any usable prior records $E_0$.
+For a fixed forecast $\widehat C$, the design problem is
+\begin{equation}
+ \min_{p_t\in\menu_t}\widehat C(p_{1:H}\mid p_0)
+ \quad\text{subject to}\quad
+ |\delta_{E_0}(S)|+\sum_{t=1}^{H}|\delta_{p_t}(S)|\ge 2s+1
+ \quad(\varnothing\ne S\subsetneq V). \label{eq:design}
+\end{equation}
+Here $\delta_F(S)$ denotes the edges of $F$ crossing $S$. A schedule
+may revisit a matching. Exhaustive enumeration solves this finite problem
+or certifies infeasibility. It considers $\prod_t|\menu_t|$ orders.
+The forecast can depend on the whole sequence, so a cheap final multiset
+need not have a cheap ordering.
+
+\paragraph{A reduction for perfect matchings.}
+With $H$ perfect matchings and no prior jobs, every vertex has degree $H$.
+For a cut side with $r$ robots, $q$ routes and $m$ internal records,
+\begin{equation}
+ |\delta(S)|=H(r+q)-2m\ \ge\ H|r-q|. \label{eq:balanced}
+\end{equation}
+Thus once $H\ge 2s+1$ only balanced sides can obstruct correction. For
+three robots and three routes every nontrivial balanced side, up to
+complement, consists of a robot and a route.
+
+\begin{theorem}[Sharp three-by-three horizon]\label{thm:menu}
+Fix a menu of repeatable perfect matchings on three robots and three routes,
+with no prior jobs. If no two matchings are edge-disjoint, no finite block
+suffices. Otherwise the minimum correcting horizon is
+\[
+ H^*=\begin{cases}
+  2s+1 & \text{if }s\ge1\text{ and three pairwise disjoint matchings are available},\\
+  2s+2 & \text{otherwise}.
+ \end{cases}
+\]
+\end{theorem}
+\begin{proof}
+Two distinct permutations in $S_3$ are disjoint exactly when their relative
+permutation is a three-cycle, equivalently when they have the same parity.
+With no disjoint pair, there are at most two matchings. If both occur they
+share a job, isolating its two endpoints. A single matching is disconnected.
+A disjoint pair forms a six-cycle. Repeating it $s+1$ times gives cut $2s+2$.
+
+Degree forces $H\ge2s+1$. At equality, the cut of a pair with multiplicity
+$m$ has size $2(H-m)$, forcing $m\le s$. For $s=0$ this is impossible.
+For $s\ge1$, every robot must therefore use all three routes. If there is
+no disjoint triple, at least one even and one odd permutation are missing.
+These share a job, and they are the only permutations containing that job.
+Conversely three disjoint matchings used $s,s,1$ times meet every pair
+constraint. Equation \eqref{eq:balanced} covers the other cuts.
+\end{proof}
+
+For $s=1$, the 64 menus split into 16 impossible, 15 three-round and 33
+four-round cases. We checked every menu for $s=0,1,2,3$ by enumerating
+multisets one round shorter than the construction whenever feasible. Any
+shorter feasible plan could be padded to that length.
+
+\newpage
+\section{Noise, drift and failure of the additive model}
+Suppose good records have measurement error bounded by $\eta_e$ and
+independent offset-calibration error bounded by $q_e$. For a record from
+dispatch $u$ evaluated at dispatch $t$, assume a physical representation
+in which each vertex potential changes by at most $L_v$ per dispatch.
+A time-dependent change of gauge leaves edge differences unchanged. The
+triangle inequality gives the current-time envelope
+\begin{equation}
+ |x_{R_i}(t)-x_{T_j}(t)-y_e|\ \le\
+ r_e=\eta_e+q_e+(L_{R_i}+L_{T_j})(t-u). \label{eq:drift}
+\end{equation}
+A known edge drift bound may replace the sum. This relaxation forgets
+constraints shared across earlier times. We do not assume that a
+discontinuous change respects it.
+
+\paragraph{Bounds instead of a single estimate.}
+When $\lambda(G)\ge 2s+1$, enumerate every set $F$ of $s$ deleted
+indices. For each remaining edge from $v=R_i$ to $w=T_j$, insert arcs
+$w\to v$ of weight $y_e+r_e$ and $v\to w$ of weight $-y_e+r_e$.
+An arc $i\to j$ with weight $c$ denotes $x_j-x_i\le c$. A negative cycle
+makes the system infeasible by summation. In its absence shortest-path
+distances $d_F$ are finite since deleting $s$ records preserves connectivity.
+For anchor $o=R_0$, the two vectors
+\[
+ x^+_v=d_F(o,v),\qquad x^-_v=-d_F(v,o)
+\]
+satisfy every arc by the triangle inequality. Every feasible coordinate
+lies between them by summation along paths. Hence both endpoints are
+attainable. Take extrema over feasible deletions, reversing signs and
+endpoints for route effects. Any smaller exception set extends to size
+$s$, so the resulting marginal extrema are sharp for \eqref{eq:drift}.
+Extrema from different deletions need not be jointly attainable.
+
+An index in the intersection of all feasible deletions must be exceptional.
+Indeed, if it could be clean, the other exceptions could be extended to
+size $s$ without it since $|E|\ge 2s+1$. An index outside the intersection
+is retained in at least one fit. We return one feasible point and these
+unavoidable exclusions. With all-pairs shortest paths, a direct implementation
+takes $O(\binom{|E|}{s}(|V|^3+|E|))$ time in addition to checking the cut.
+
+\begin{proposition}[Uncertainty of a contrast]
+If $\lambda(G)>2s$, any two feasible fits differ in a specified potential
+contrast by at most $2(|V|-1)\max_e r_e$.
+\end{proposition}
+\begin{proof}
+Delete the union of their exception sets. A simple path between the two
+specified vertices survives. On each path edge the two predictions differ
+by at most $2r_e$. Sum along that path.
+\end{proof}
+
+\paragraph{Checking the model.}
+An insufficient cut prompts abstention. With sufficient cut and no feasible
+deletion, we reject the joint envelope. A pair interaction, a jump, excess
+corruption or an incorrect queue correction can produce the same rejection.
+For example, two copies of every cell of
+$\left(\begin{smallmatrix}4&0\\0&0\end{smallmatrix}\right)$ have cut four.
+One deletion leaves every cell represented. The alternating sum around
+the rectangle is four, whereas four clean records of radius $0.1$ allow
+at most $0.4$. Conversely, an interaction confined to one observed record
+can be indistinguishable from a single alteration.
+
+\newpage
+\section{An attainable price of distinguishing two causes}
+Consider the known alternatives $A$ (only robot $i_*$ slows) and $B$
+(only route $j_*$ slows). They share an all-zero past. In either world
+the added delay from round $u=1$ onward is
+\begin{equation}
+ h(u)=\min\{Lu,H_{\max}\},\qquad L>0,\qquad H_{\max}>2\eta .
+\end{equation}
+Both paths obey the coordinate drift bound $L$. A job crosses the pair
+$\{R_{i_*},T_{j_*}\}$ if it uses exactly one member. Other jobs have
+identical times in both worlds. With no crossing even an unbounded record
+cannot distinguish them. A common congestion term determined by the
+action history preserves this identity.
+
+Fix a finite menu sequence common to both worlds and known in advance.
+A batch is chosen before any of its observations. All records are retained.
+Assume timing-only feedback, known offsets, good noise bounded by $\eta$
+and at most $s$ arbitrary alterations over the post-onset horizon. Require correctness
+for every realization, including every random seed of a randomized rule.
+Call a crossing informative if $h(u)>2\eta$.
+
+\begin{theorem}[Diagnostic delay and charge]\label{thm:price}
+Every uniformly correct rule must, in the worst case, acquire at least
+$2s+1$ informative crossings. If at most $c>0$ crossings can occur per
+round, its worst-case decision time in rounds satisfies
+\begin{equation}
+ d\ \ge\ \left\lfloor\frac{2\eta}{L}\right\rfloor
+            +\left\lceil\frac{2s+1}{c}\right\rceil .\label{eq:delay}
+\end{equation}
+For known deterministic charges $c_u(p_{u-1},p_u)\ge0$ common to both worlds, the
+minimum worst-case charge through a guaranteed decision by a fixed deadline
+equals the cheapest eligible prefix with $2s+1$ or more informative
+crossings. The minimum over an empty family is infinite.
+\end{theorem}
+\begin{proof}
+Share the transcript in the two worlds. Return common predictions on
+noncrossings and the midpoint on crossings while $h(u)\le 2\eta$.
+Thereafter alternate the two noiseless answers on successive crossings.
+Through $2s$ such records each world needs at most $s$ alterations.
+Inductively the policy receives identical data, so chooses identical
+batches. No decision before the next informative crossing can be guaranteed.
+The terminal batch has already been selected and charged when this
+coupling ends. Either world can complete that batch with its own clean
+answers. This proves the prefix lower bound and \eqref{eq:delay}.
+
+Conversely, follow a cheapest qualifying prefix. On informative crossings
+compare each corrected time to $h(u)/2$, reversing the vote with crossing
+direction. Every clean vote is correct. At most $s$ votes can err, so a
+strict majority identifies the world. All jobs of the last batch are paid.
+\end{proof}
+
+Given an initial matching, a dynamic program stores the smallest charge for each round, previous
+matching and accumulated count below $2s+1$. A transition adds its charge
+and informative crossings. Record any qualifying transition as a stopping
+candidate. Induction is immediate since future choices and prices depend
+only on that state. Advance knowledge of the menus is needed for this price equality. A toll $p$ per informative record forces at least
+$p(2s+1)$. A capacity of zero, or a cap at most $2\eta$, prevents guaranteed
+diagnosis. These claims concern observable common charges. The full service
+bill below also depends on hidden causes and shocks.
+
+\newpage
+\section{From crossings to a fleet simulator}
+
+\paragraph{A priced example.}
+Take two robots serving two routes with home and swap as the two possible
+batches. Let $L=0.1$, $\eta=0.2$, $H_{\max}=1$ and $s=1$.
+At round four even a swap permits the shared reading $(0.2,0.2)$.
+At round five the two swap predictions are $(0.5,0)$ and $(0,0.5)$.
+The record $(0.5,0.5)$ uses one alteration in either world. A second
+swap in round six gives four informative crossings in total, enough for
+a strict majority.
+
+\begin{center}
+\begin{tikzpicture}[x=2.1cm,y=1cm,font=\small]
+\foreach \t in {1,...,6}{
+ \pgfmathtruncatemacro{\v}{\t-1}
+ \node at (\v,0.58) {Round \t};
+ \ifnum\t<5
+   \draw[fill=ice,draw=ink!35] (\v-.46,-.33) rectangle (\v+.46,.33);
+   \node at (\v,0) {Home};
+   \node at (\v,-.68) {$0$};
+ \else
+   \draw[fill=probe!13,draw=probe] (\v-.46,-.33) rectangle (\v+.46,.33);
+   \node at (\v,0) {Swap};
+ \fi
+}
+\node at (4,-.68) {$2$};
+\node at (5,-.68) {$4$};
+\draw[hot,densely dashed] (3.5,.76)--(3.5,-.89);
+\end{tikzpicture}
+\captext{\textbf{Figure 2.} Cumulative informative crossings below each
+batch. With three units per swap for detours and congestion, two units
+per change of matching and an initial home assignment, this plan attains
+the minimum charge of eight by round six.}
+\end{center}
+
+\paragraph{Geometry and eligibility.}
+The service study uses three robots, each starting at its own depot
+$(0,1.2i)$, and three required depot-return jobs per round. Each layout
+excludes one uniformly chosen off-diagonal assignment. Four of the six
+matchings remain. For one bad record the first feasible block has four
+rounds by Theorem~\ref{thm:menu}. For each of the six exclusions, exactly
+36 of the $4^4$ ordered plans satisfy \eqref{eq:design}. All 24 permutations
+of the four distinct matchings have cut four.
+
+Route $j$ has gate $(X_j,Z_j)$ and work $W_j$ with independent uniform
+draws $X_j\in[0.65,1.35]$, $Z_j-1.2j\in[-0.34,0.34]$ and
+$W_j\in[3.5,6.5]$. Geometry is in simulation units. For assignment $p$
+after $p'$, the travel, interruption and queue times in seconds are
+\begin{align}
+ A_{ij}&=2X_j+0.68|Z_j-1.2i|,\qquad
+ S_i=0.34\,\one\{p'_i\ne p_i\},\quad j=p_i,\\
+ Q_i(p)&=\tau\sum_{k\ne i}\one\{(i-k)(p_i-p_k)<0\},
+ \qquad \tau\sim\mathrm{Unif}[0.12,0.43]\quad\text{per layout}.
+\end{align}
+Each inverted pair charges \emph{both} users of the shared aisle. This
+action-dependent proxy models interference without resolving collisions.
+The known offset is $c_{ij}=A_{ij}+W_j+S_i+Q_i(p)$. Detour is already
+included in $A_{ij}$. The initial matching is home.
+
+\paragraph{Service clock.}
+A job lasts $D_i=c_{i,p_i}+a_i+b_{p_i}+\epsilon_{t,p_i}$. All three
+finish before the next batch. The objective in seconds-equivalent is
+\begin{equation}
+ C_t=\sum_iD_i+\max_i D_i+8\sum_i\one\{D_i>11.5\}.\label{eq:bill}
+\end{equation}
+A missed deadline retains its entire time and timing record, incurs the
+fee, and earns zero throughput credit. Total cost sums $C_t$ over rounds.
+The robot-time and wall-time terms are deliberate separate prices.
+
+\newpage
+\section{Matched evaluation}
+
+\paragraph{Workloads.}
+Each layout has 24 synchronous dispatches indexed from zero. Independent
+uniform jitter $\epsilon_{t,j}\in[-0.065,0.065]$ is keyed to round and route.
+One index $k$ is drawn uniformly. Before a hidden switch, either robot $k$
+or route $k$ is slow. Afterwards the other is slow. The added time is
+$3.6+0.12\sin(t/4)$ seconds. During a stable episode it changes by at most
+$0.03$ seconds per round. For $t\bmod 6$ equal to a chosen phase, a uniformly
+chosen route's \emph{record} receives an independent random sign times
+five seconds. This does not change the physical job or failure. All policies
+share layout, work, fault index, jitter, altered route and sign. Job arrivals
+are indexed by round, so equal work may occupy different wall times.
+
+\paragraph{Online estimation.}
+Each nonoracle policy sees only the offset-corrected records at the end
+of the round. Use the last five rounds with $s=1$ and radius
+$0.066+0.03(t-u)$ seconds per record. At most one record in such a window
+is altered. A hidden switch can violate the drift envelope. Label a robot
+or route if its lower bound exceeds the upper bound of every peer in its
+class by more than one second and exactly one class has such a winner.
+Otherwise abstain. The dispatcher predicts cell times using sums of marginal
+midpoints. With no fit it takes each observed cell's median or zero for
+an unseen cell. The human-readable label is not an input to this rule.
+
+\paragraph{Allocators.}
+Passive always dispatches home. Adaptive greedily minimizes the predicted
+bill for the next batch. This is an ordinary adaptive baseline, separate
+from the control algorithm in \cite{emam}. The oracle knows the current
+effects, receives the cause label and minimizes the current forecast without
+future jitter. It is myopic. Three types of policy reserve the first four
+rounds of each eight for a scheduled block and otherwise use adaptive
+dispatch. Each reserved round still serves all required jobs.
+\begin{itemize}
+\setlength\itemsep{1pt}\setlength\parskip{0pt}
+\item Periodic uses the four eligible matchings in lexicographic order
+0123, or the previously selected permutation 0321 of that list.
+\item Random draws a uniform eligible matching with replacement each round.
+\item Coded minimizes the four-batch forecast in \eqref{eq:design} with
+no prior edges, freezing the current predicted effects and carrying the
+previous assignment through each candidate sequence. It replans at the
+next block, without consulting future observations.
+\end{itemize}
+
+\paragraph{Study sequence.}
+Development used seeds 1--5. The initial comparison used 40 layouts
+(1000--1039), switch 12 and phase 3. All 24 fixed orders were then
+examined there. Order 0321 had the lowest mean cost. A 48-layout follow-up
+(2000--2047) assigned one layout per timing condition, confounding layout
+with timing. Our main comparison crosses each of 24 new layouts
+(3000--3023) with every switch $8,\ldots,15$, every phase $0,\ldots,5$
+and both directions. Each policy therefore has $24\cdot 8\cdot 6\cdot
+2=2304$ runs of 72 jobs each. This is a held-out sample from one generator.
+
+\newpage
+\section{The cost of diagnosis}
+An episode resolves at the second consecutive correct label within that
+episode. The clock starts at its first dispatch, includes both confirming
+batches and stops at episode end if unresolved. The oracle starts at zero.
+Each policy faces 4,608 episodes. Resolution is an eventual event and a
+later mistake is still counted. A wrong decision assigns an incorrect cause.
+An abstention includes an insufficient cut or a rejected fit.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{5.3pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Policy & Resolved & Time & Wrong & Silent & Jobs/min & Max & Cost\\
+\midrule
+\StudyRows
+\bottomrule
+\end{tabular}
+\captext{\textbf{Table 1.} Fully crossed simulation. Time is mean capped
+diagnosis time in seconds. Wrong and silent are percentages of all 55,296
+decisions. Jobs/min averages run-level successful throughput. Max is the
+worst individual job in seconds across all runs. Cost is the mean run bill.}
+\end{center}
+
+Both periodic orders and coded service resolved every episode. The adaptive
+policy resolved 277. Passive abstained throughout and cost the least among
+policies without the cause. Relative to passive, coded service cost 84.46
+more units and lost 1.84 successful jobs per minute.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{5.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Policy & Detour & Setup & Queue & Wall & Failed & Fees & Peak\\
+\midrule
+\LedgerRows
+\bottomrule
+\end{tabular}
+\captext{\textbf{Table 2.} Mean components per run. Detour, setup, queue
+and wall are seconds. Failed counts jobs out of 72. Fees are eight times
+failures, before rounding. Peak averages the maximum job time within a run.
+Fixed horizontal travel, work, effects and jitter are shared across policies.}
+\end{center}
+
+Coded saved 8.32 units relative to periodic 0123. The difference splits
+into 0.55 for detours, 2.94 for setup, 0.58 for queues, 1.48 for wall time
+and 2.77 for failure fees, up to rounding. Both policies already satisfy
+the code constraint. Their difference measures scheduling within a family
+of correcting designs. Coded throughput exceeded periodic 0123 by 0.16
+jobs/min, with paired interval $[0.05,0.28]$. Its 1.28-second advantage
+in mean diagnosis time is less conclusive (Table~4).
+
+Across the 24 layout averages coded cost less on 18 than periodic 0123
+and on 20 than 0321. The largest layout-average loss against 0321 was
+12.74 units. In the earlier 40-layout comparison, the mean bills were
+977.23 for coded and 990.16 for 0123. Both resolved all 160 episodes,
+but coded made 121 wrong calls in 1,920 decisions. Their concentration
+near the fixed switch motivated the crossed study.
+
+\newpage
+\section{Information and immediate rerouting}
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Condition & Resolved & Wrong & Calls & Time & Jobs/min & Cost\\
+\midrule
+\ControlRows
+\bottomrule
+\end{tabular}
+\captext{\textbf{Table 3.} The first three rows use identical coded paths.
+The last two are exploratory closed-loop reruns. Wrong counts false labels
+among Calls, the number of decisions on which a label was issued. Time
+and cost follow Table~1.}
+\end{center}
+
+\paragraph{Keep service fixed.}
+Mask all scheduled records at the observer while retaining the elapsed
+rounds in the five-round window. Resolution falls from 4,608 to 95 with
+identical service. This measures joint availability, timing and diversity
+of records. In the initial 40-layout sample an equal-volume control kept
+only scheduled or only other batches, 36 records each. The former resolved
+160 episodes and the latter eight. Recency still differs.
+
+\paragraph{Keep the pre-dispatch state fixed.}
+Let $B_t(p)$ be the realized bill under action $p$ given the executed
+previous matching, effects and route shocks at $t$. Let $g_t$ and $g^-_t$
+be greedy choices from complete and masked histories on that same path.
+With $P$ the scheduled rounds and $p_t$ the coded action, define
+\[
+ S_{\rm now}=\sum_{t\in P}\!\left[B_t(g_t)-B_t(p_t)\right],
+ \qquad
+ S_{\rm info}=\sum_{t\notin P}\!\left[B_t(g^-_t)-B_t(g_t)\right].
+\]
+Positive values favor the coded action. Means were $-3.64$ with interval
+$[-12.36,4.61]$ and $65.47$ with interval $[53.19,77.02]$, respectively.
+Each contrast changes one decision, then returns to the executed path.
+Their sum has no interpretation as the saving of a single policy.
+
+\paragraph{Allow feedback.}
+Withholding scheduled observations from the controller itself changes
+later costs and states. This blind policy costs 28.79 more than coded.
+Conversely, reoptimizing each four-round block without the cut constraint
+saves 35.64 but resolves only 149 episodes. These effects concern the
+numerical predictions used by the planner. Suppressing the printed
+diagnosis alone leaves its assignments unchanged.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Reference & Cost diff. & 95\% interval & Time diff. & 95\% interval\\
+\midrule
+\ContrastRows
+\bottomrule
+\end{tabular}
+\captext{\textbf{Table 4.} Coded minus reference, in bill units and seconds.
+Average paired differences within each layout, then resample 24 layouts
+with replacement 4,000 times. Intervals use order statistics 100 and
+3,900. They are descriptive and unadjusted for multiplicity.}
+\end{center}
+
+\newpage
+\section{What goes wrong at a change}
+The coded policy issued 21,769 labels. Its 888 mistakes constitute
+$1.61\%$ of decisions and $4.08\%$ of calls. All fell in windows ending at the switch or within the next three rounds. The policy
+abstained on $60.63\%$ of decisions. Across the 48 matched cells the
+mean capped diagnosis time ranged from 57.13 to 83.55 seconds.
+
+\begin{center}
+\begin{tikzpicture}[x=1.4cm,y=.52cm,font=\small]
+ \node at (2.5,2.13) {Corruption phase};
+ \foreach \p in {0,...,5} {\node at (\p,1){\p};}
+ \node[rotate=90] at (-1.62,-3.5) {First new-cause round};
+ \foreach \i in {0,...,7} {
+    \pgfmathtruncatemacro{\timeindex}{8+\i}
+    \node at (-.92,-\i){\timeindex};
+ }
+ \foreach \i/\j/\n/\colorlevel in \HeatData {
+    \fill[hot!\colorlevel!ice] (\j-.485,-\i-.47) rectangle (\j+.485,-\i+.47);
+    \ifnum\colorlevel>58
+      \node[white] at (\j,-\i) {\n};
+    \else
+      \node[ink] at (\j,-\i) {\n};
+    \fi
+ }
+\end{tikzpicture}
+\captext{\textbf{Figure 3.} Wrong coded labels per 1,152 decisions in each
+cell, with the same layouts and both directions. Darker cells contain more
+errors. Round 12 follows the scheduled block at rounds 8--11.}
+\end{center}
+
+\paragraph{Guarding against stale calls.}
+Under the additional assumption of one slow index, with healthy residuals
+below one second in magnitude and delayed residuals above two, we evaluated
+a veto on the last two batches. For a proposed index $k$, require at
+least one job crossing $\{R_k,T_k\}$. Keep the label only when every such
+job agrees with its proposed direction at a threshold of 1.5 seconds.
+This reduced errors to 250 but left 548 episodes unresolved (Table~3).
+A corrupted reading can veto a correct call. An older crossover can still
+support a stale call. The filter is an observer-only heuristic.
+
+\paragraph{Interaction and congestion controls.}
+On the original 40 layouts we separately ran a no-slowdown control and
+a violation adding 3.6 seconds only on the targeted home pair. The control
+rejected in zero of 442 sufficient-cut windows. Omitting the known queue
+term on those same logs caused 397 rejections. The pair interaction led
+to 309 rejections in 353 sufficient windows and at least one rejection
+on every layout. It also produced 14 distinct false record flags. Treating
+all anomalies as corrupted logs would misdiagnose that interaction.
+
+On the 80 primary coded runs with a switch, the observer flagged 283 of
+320 altered records at least once and no clean records. The other 37
+never appeared in a sufficient-cut window. These are counts of distinct
+jobs. Repeated exposure in overlapping windows does not add independent
+observations.
+
+\newpage
+\section{A separate testbed experiment}
+The Georgia Tech Robotarium provides a path to physical validation
+\cite{wilson,rps}. We prepared three standalone Python controllers.
+Three robots start near $x=-0.30$ m in lanes at $y=-0.48,0,0.48$ m.
+Each travels to $x=-0.06,0.06$ or $0.18$ m and returns. Round $t$
+assigns template $(i+t)\bmod 3$ to robot $i$ for six rounds. Every pair
+is observed twice, giving cut six. The exact additive model would then
+permit two arbitrary record alterations.
+
+\paragraph{What was imposed.}
+Baseline requests no wait. Separate robot and route conditions request
+45 ticks of zero nominal motion on robot 0 or template 0, respectively.
+A tick is 33 ms. The official boundary barrier acts on the commands.
+An outward crossing within 12 mm of the template endpoint starts the
+return. Reaching within 12 mm of home along the lane completes the job.
+A missing return after 420 ticks terminates the experiment with the
+unfinished jobs logged. The batch clock includes the final stop step.
+
+\begin{center}
+\small
+\setlength{\tabcolsep}{6pt}
+\begin{tabular}{@{}lrrr rr@{}}
+\toprule
+ &\multicolumn{2}{c}{Standalone}&\multicolumn{3}{c}{Pose capture}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-6}
+Condition & Ticks & Wait ticks & Samples & Min.\ distance & Max.\ deviation \\
+\midrule
+\RobotRows
+\bottomrule
+\end{tabular}
+\captext{\textbf{Table 5.} Official simulator revision \texttt{2b1b6136}.
+One standalone run and one separate recording per condition. Ticks exclude
+initialization. Wait ticks sum across jobs. Distances are in metres. The
+recording measures pair separation and lateral displacement from the lane
+at each pre-step sample.}
+\end{center}
+
+All three standalone scripts completed 18 jobs each with no simulator
+warnings or errors. The separate observer recorded 5,125 fleet poses and
+matched all 54 first returns to the controller logs. Initialization varies,
+so clocks from the two sets of runs differ. A deterministic local harness
+with an identity substitute for the barrier tests software failure handling
+only and supplies none of Table~5.
+
+\paragraph{Offline corruption challenge.}
+Subtract the standalone baseline from each intervention by batch, robot
+and template. The median change was 45 ticks on the six targeted jobs
+and zero on the other twelve in each condition. Make 18 separate copies per
+condition, adding 120 ticks to one distinct difference per copy.
+Use $s=1$. Assign a cause if one lower endpoint strictly exceeds all peer
+upper endpoints in exactly one class. At each radius of 10, 15 and 20
+ticks, all 36 copies yielded the correct imposed cause and exactly the
+edited record as a compulsory exclusion. At radius five, 32 were rejected.
+At radius zero, all 36 were rejected. These are sensitivity checks on two
+logs, with dependent copies and exploratory radii.
+
+\paragraph{Physical evidence remains open.}
+No physical job or natural fault is represented here. The route templates
+are replicated in each lane, so this experiment cannot validate the shared
+aisle model. Separate approved trials should rotate robot identities across
+lanes, counterbalance the interventions and calibrate uncertainty from
+independent baselines. Subtracting a requested wait alone cannot isolate
+the cause of a naturally observed residual.
+
+\newpage
+\section{Implications and reproducibility}
+The same service requirement can admit both informative and uninformative
+dispatches. A fleet operator can first check the menu and requested error
+budget. If the correcting horizon is infeasible, an additional compatible
+job, a different eligibility rule or independent calibration may be necessary.
+When the horizon is feasible, optimizing order matters because the previous
+matching sets the price of changing assignments. Even then, passive service
+can be less costly if diagnosis has little value.
+
+\paragraph{Three distinct claims.}
+The cut theorem guarantees algebraic correction for a whole block under
+its model. The prefix result prices diagnosis for a specified pair of
+drifting alternatives. The simulated labels require further assumptions
+about the magnitude, number and persistence of the effects. A block can
+be well connected just as a change makes its observations obsolete.
+The concentration of errors at switch 12 in Figure~3 illustrates this risk.
+The five-round estimator provides no certificate across an unknown jump.
+
+\paragraph{Scope.}
+The simulator uses exogenous synchronous jobs and a congestion proxy
+known to the dispatcher. Its geometry favors familiar routes. Jitter is
+bounded, missing deadlines do not cancel jobs and the same error budget
+applies to every window. We have no performance guarantee for asynchronous
+arrivals, arbitrary interacting delays, learned queues or a different
+geometry distribution. The oracle is a reference for current information,
+not an offline lower bound on cumulative service cost.
+
+\paragraph{Reproduction.}
+The accompanying implementation includes exact, ambiguous, noisy and
+nonadditive inputs. The primary and supplementary archives retain
+2,640 simulated service traces. For the fully crossed study each row's
+layout seed, switch, phase, direction and policy regenerate its job ledger.
+The service viewer reconstructs paths from durations. The testbed viewer
+uses recorded simulator coordinates. The source archive includes the
+generated table bodies and all figures. Resampling uses seed 31019.
+
+\begin{thebibliography}{9}
+\small\setlength{\itemsep}{3pt}\setlength{\parskip}{0pt}
+\bibitem{emam}
+Y. Emam, S. Mayya, G. Notomista, A. Bohannon and M. Egerstedt.
+Adaptive task allocation for heterogeneous multi-robot teams with evolving
+and unknown robot capabilities. \arx{2003.03344}, 2020.
+\bibitem{jiang}
+L. Jiang, R. Tan and A. Easwaran.
+Resilience bounds of network clock synchronization with fault correction.
+\arx{2006.15832}, 2020.
+\bibitem{chen}
+Y. Chen, C. Suh and A. J. Goldsmith.
+Information recovery from pairwise measurements.
+\arx{1504.01369}, 2015, revised 2016.
+\bibitem{agarwal}
+A. Agarwal, S. Agarwal, S. Khanna and P. Patil.
+\href{https://proceedings.mlr.press/v119/agarwal20a.html}{Rank aggregation
+from pairwise comparisons in the presence of adversarial corruptions}.
+\emph{Proc.\ ICML}, PMLR 119, 85--95, 2020.
+\bibitem{wilson}
+S. Wilson, P. Glotfelter, L. Wang, S. Mayya, G. Notomista, M. Mote and
+M. Egerstedt. The Robotarium: Globally impactful opportunities, challenges,
+and lessons learned in remote-access, distributed control of multirobot
+systems. \emph{IEEE Control Systems Magazine}, 40(1), 26--44, 2020.
+\href{https://doi.org/10.1109/MCS.2019.2949973}{doi:10.1109/MCS.2019.2949973}.
+\bibitem{rps}
+Georgia Institute of Technology.
+\href{https://www.robotarium.gatech.edu/}{The Robotarium} and
+\href{https://github.com/robotarium/robotarium_python_simulator/tree/2b1b6136a242c164e53081b794ebf10d904cbaae}{Robotarium
+Python Simulator}, source revision \texttt{2b1b6136}.
+\end{thebibliography}
+\end{document}

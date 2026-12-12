@@ -1,0 +1,24 @@
+Initializing 3 robots to initial conditions...
+At initial conditions... Starting Experiment
+CF baseline 0 0 0 137 0 288 0
+CF baseline 0 1 1 204 0 288 0
+CF baseline 0 2 2 287 0 288 0
+CF baseline 1 0 1 206 0 279 0
+CF baseline 1 1 2 278 0 279 0
+CF baseline 1 2 0 134 0 279 0
+CF baseline 2 0 2 278 0 279 0
+CF baseline 2 1 0 134 0 279 0
+CF baseline 2 2 1 206 0 279 0
+CF baseline 3 0 0 134 0 279 0
+CF baseline 3 1 1 206 0 279 0
+CF baseline 3 2 2 278 0 279 0
+CF baseline 4 0 1 206 0 280 0
+CF baseline 4 1 2 279 0 280 0
+CF baseline 4 2 0 134 0 280 0
+CF baseline 5 0 2 278 0 279 0
+CF baseline 5 1 0 132 0 279 0
+CF baseline 5 2 1 206 0 279 0
+Your simulation took approximately 70.78 real seconds to execute.
+
+No errors or warnings in your simulation!  Your script will run on the Robotarium!
+
