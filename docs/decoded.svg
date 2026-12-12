@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="416" viewBox="0 0 1120 416" font-family="Arial, sans-serif">
+<title>Robot and route effects recover one corrupted timing</title>
+<rect x="0" y="0" width="1120" height="416" fill="#102e32"/>
+<text x="38" y="53" text-anchor="start" fill="#5be3b5" font-size="20" font-weight="700">RECORDED DELAY  /  SECONDS</text>
+<text x="205" y="99" text-anchor="middle" fill="#f0f7f1" font-size="23" font-weight="600">T0</text>
+<text x="68" y="166" text-anchor="middle" fill="#f0f7f1" font-size="23" font-weight="600">R0</text>
+<text x="360" y="99" text-anchor="middle" fill="#f0f7f1" font-size="23" font-weight="600">T1</text>
+<text x="68" y="253" text-anchor="middle" fill="#f0f7f1" font-size="23" font-weight="600">R1</text>
+<text x="515" y="99" text-anchor="middle" fill="#f0f7f1" font-size="23" font-weight="600">T2</text>
+<text x="68" y="340" text-anchor="middle" fill="#f0f7f1" font-size="23" font-weight="600">R2</text>
+<rect x="131" y="111" width="147" height="79" fill="#23494b"/>
+<text x="205" y="164" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">0</text>
+<rect x="286" y="111" width="147" height="79" fill="#23494b"/>
+<text x="360" y="164" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">3</text>
+<rect x="441" y="111" width="147" height="79" fill="#23494b"/>
+<text x="515" y="164" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">6</text>
+<rect x="131" y="198" width="147" height="79" fill="#23494b"/>
+<text x="205" y="251" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">2</text>
+<rect x="286" y="198" width="147" height="79" fill="#23494b"/>
+<text x="360" y="251" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">5</text>
+<rect x="441" y="198" width="147" height="79" fill="#ffbb68"/>
+<text x="515" y="251" text-anchor="middle" fill="#102e32" font-size="40" font-weight="700">100</text>
+<rect x="131" y="285" width="147" height="79" fill="#23494b"/>
+<text x="205" y="338" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">4</text>
+<rect x="286" y="285" width="147" height="79" fill="#23494b"/>
+<text x="360" y="338" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">7</text>
+<rect x="441" y="285" width="147" height="79" fill="#23494b"/>
+<text x="515" y="338" text-anchor="middle" fill="#f0f7f1" font-size="40" font-weight="700">10</text>
+<rect x="622" y="26" width="472" height="364" fill="#f0f7f1"/>
+<text x="655" y="76" text-anchor="start" fill="#086859" font-size="19" font-weight="700">DECODED  /  CUT 3</text>
+<text x="655" y="139" text-anchor="start" fill="#102e32" font-size="42" font-weight="700">R1 on T2</text>
+<text x="655" y="203" text-anchor="start" fill="#102e32" font-size="48" font-weight="700">100 s</text>
+<rect x="651" y="187" width="126" height="4" fill="#aa4027"/>
+<text x="836" y="203" text-anchor="start" fill="#076456" font-size="52" font-weight="700">8 s</text>
+<text x="655" y="267" text-anchor="start" fill="#102e32" font-size="23" font-weight="500">Robot effects</text>
+<text x="655" y="319" text-anchor="start" fill="#102e32" font-size="23" font-weight="500">Route effects</text>
+<text x="868" y="267" text-anchor="middle" fill="#102e32" font-size="28" font-weight="700">0</text>
+<text x="868" y="319" text-anchor="middle" fill="#102e32" font-size="28" font-weight="700">0</text>
+<text x="945" y="267" text-anchor="middle" fill="#102e32" font-size="28" font-weight="700">2</text>
+<text x="945" y="319" text-anchor="middle" fill="#102e32" font-size="28" font-weight="700">3</text>
+<text x="1022" y="267" text-anchor="middle" fill="#102e32" font-size="28" font-weight="700">4</text>
+<text x="1022" y="319" text-anchor="middle" fill="#102e32" font-size="28" font-weight="700">6</text>
+</svg>

@@ -1,0 +1,34 @@
+.venv/
+.agents/
+work/
+__pycache__/
+.stackplus-review/
+tmp/
+
+.aris/
+reviews/
+output/*.zip
+.DS_Store
+.taste-skill/
+
+# Research scratch space, older local rendering sources and private telemetry
+.env
+.env.*
+*.pem
+*.key
+*.log
+!robotarium/local_*.log
+robotarium/hardware/
+robotarium/submissions/
+paper.md
+typeset.py
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.pyc
+
+# Historical value-check snapshot
+results/means.json

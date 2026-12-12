@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coded Fleet • Trajectory replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f3ed;color:#142f32;font:15px system-ui}
+main{max-width:1110px;margin:auto;padding:32px 24px}header,.row,.ctrl{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font-size:35px;letter-spacing:-1.6px;line-height:1.1;margin:6px 0 9px}h2{font-size:20px;letter-spacing:-.6px;margin:4px 0 15px}
+small, .tag{font:600 11px ui-monospace,monospace;letter-spacing:1.3px;text-transform:uppercase}
+select,button{font:inherit;color:inherit;border:1px solid #b5c4bf;background:white;border-radius:6px;padding:9px 11px;cursor:pointer}button:hover{border-color:#006f61}button:focus-visible{outline:3px solid #e59e39}
+.grid{display:grid;grid-template-columns:1.42fr 1fr;gap:20px;margin:18px 0}
+section{background:white;border-radius:12px;border:1px solid #dbe0db;padding:21px;min-width:0}
+.map{background:#102e32;color:#edf7ed;border:0}svg{display:block;width:100%;height:auto}
+.dim{color:#556d6c;line-height:1.5}.map .dim{color:#acc7c5}table{width:100%;font:13px ui-monospace,monospace;border-collapse:collapse;text-align:right}td,th{padding:9px 0;border-bottom:1px solid #e9eeeb}td:first-child,th:first-child{text-align:left}
+#rail{display:grid;grid-template-columns:repeat(24,1fr);gap:4px;margin:15px 0}#rail button{font-size:12px;padding:10px 0;background:#eff2ef;border:0;border-bottom:4px solid #ccdad7}#rail button.p{background:#dfedfa}#rail button.good{border-color:#08836c}#rail button.bad{border-color:#c94432}#rail button.sel{outline:2px solid #152e32;outline-offset:1px}
+#play{min-width:88px;background:#076456;color:white}input{accent-color:#076456;min-width:80px;flex:1}#result{font-size:25px;font-weight:650;letter-spacing:-1px;margin:6px 0}#note{min-height:46px;font-size:14px}
+#foot{font-size:13px;margin-top:12px}.tag{color:#0f7567}
+@media(max-width:760px){.grid{grid-template-columns:1fr}#rail{grid-template-columns:repeat(12,1fr)}main{padding:16px 10px}section{padding:15px}h1{font-size:29px}}
+</style>
+<main>
+<header><div><span class="tag">Coded Fleet &nbsp; / &nbsp; Simulation 1000</span><h1>Trajectory replay</h1></div>
+<label>Dispatch &nbsp;<select id="policy" aria-label="Dispatch policy"></select></label></header>
+<div class="dim">Three depot-return jobs per round. Paths reconstruct the synthetic service clock. No hardware telemetry.</div>
+<div class="grid">
+<section class="map"><div class="row"><small id="round"></small><span id="kind"></span></div>
+<svg viewBox="0 0 540 293" id="map" role="img" aria-label="Animated assignments, robots and stations"></svg>
+<div class="row dim"><span id="clock"></span><span id="truth"></span></div></section>
+<section><div class="row"><small>End-of-round diagnosis</small><span id="cut"></span></div>
+<div id="result"></div><div id="note" class="dim"></div>
+<table><thead><tr><th>Job</th><th>Queue</th><th>Actual</th><th>Log</th><th>Late</th></tr></thead><tbody id="jobs"></tbody></table>
+<p id="cost"></p><div class="dim" id="totals"></div></section></div>
+<section>
+<div class="ctrl"><button id="play">Play</button><button id="prev" aria-label="Previous round">←</button><button id="next" aria-label="Next round">→</button>
+<input type="range" aria-label="Position in round" id="seek" min="0" max="1000" value="0">
+<select aria-label="Playback rate" id="speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option></select></div>
+<div id="rail"></div>
+<div class="dim">Blue cells mark scheduled crossovers. Underlines show correct labels in green, errors or model rejections in red, and abstentions in gray.</div>
+</section>
+<div id="foot" class="dim">Times in seconds. The log includes record corruption. Late jobs incur the full service time and an 8-unit fee. The right panel shows the completed round even when paused mid-trip.</div>
+</main>
+<script>
+const samples=/*DATA*/[], $=id=>document.getElementById(id), colors=['#5be3b5','#ffbb68','#a8c4ff'];
+let data=samples[4], idx=3, f=.38, active=false, last=0;
+const fmt=x=>x.toFixed(2), nameOf=s=>s==='interaction'?'Pair interaction':s==='?'?'Unresolved':(s[0]==='T'?'Route ':'Robot ')+s[1];
+samples.forEach((d,i)=>$('policy').add(new Option(d.scenario==='interaction'?'Coded · interaction':d.policy[0].toUpperCase()+d.policy.slice(1),i)));
+$('policy').value='4';
+function render(){
+ const r=data.rounds[idx],d=r.diagnosis;
+ $('round').textContent='Round '+(idx+1)+' / 24';$('kind').textContent=r.probe?'Crossover block':'Service';
+ $('truth').textContent='Simulated cause · '+nameOf(r.truth);
+ $('cut').textContent='Min cut '+d.cut+' / need 3';
+ $('result').textContent=d.status==='reject'?'Model rejected':nameOf(d.label);
+ $('note').textContent=d.status==='given'?'Oracle receives the cause before dispatch.':d.status==='insufficient'?'Too few independent assignments in the last five rounds.':d.status==='reject'?'No additive fit within the noise, drift and error limits.':(d.label==='?'?'No unique separated maximum. ':d.label===r.truth?'Matches the simulated cause. ':'Incorrect attribution. ')+d.bad.length+' required record exclusions in the window.';
+ $('jobs').innerHTML=r.jobs.map(j=>'<tr><td style="font-weight:bold">R'+j.i+' → T'+j.j+'</td><td>'+fmt(j.queue)+'</td><td>'+fmt(j.elapsed)+'</td><td style="color:'+(j.corruption?'#ba3725':'inherit')+'">'+fmt(j.record)+'</td><td>'+(j.failed?'Yes':'–')+'</td></tr>').join('');
+ const sum=k=>r.jobs.reduce((a,b)=>a+b[k],0);
+ $('cost').textContent='Cost '+fmt(r.cost)+'  ·  Detours '+fmt(sum('detour'))+' s  ·  Setup '+fmt(sum('setup'))+' s';
+ const past=data.rounds.slice(0,idx+1);
+ $('totals').textContent='Through round '+(idx+1)+'   ·   '+fmt(60*past.flatMap(x=>x.jobs).filter(j=>!j.failed).length/past.reduce((a,b)=>a+b.duration,0))+' successful jobs/min';
+ $('rail').replaceChildren();
+ data.rounds.forEach((x,k)=>{const b=document.createElement('button');b.textContent=k+1;b.className=(k===idx?'sel ':'')+(x.probe?'p ':'')+(x.diagnosis.label===x.truth?'good':x.diagnosis.label!=='?'||x.diagnosis.status==='reject'?'bad':'');b.onclick=()=>jump(k);$('rail').append(b)});
+ draw()
+}
+function draw(){
+ let r=data.rounds[idx],t=r.duration*f;
+ $('seek').value=1000*f;$('clock').textContent=fmt(t)+' / '+fmt(r.duration)+' s';
+ let bg='',fg='';
+ for(let j of r.jobs){
+ const c=colors[j.i],g=data.layout.gates[j.j],x0=61,y0=48+j.i*96,x1=225+g[0]*134,y1=48+g[1]*80;
+ let u=t-j.setup-j.queue,half=j.travel/2,stay=j.elapsed-j.travel-j.setup-j.queue;
+ let a=Math.max(0,Math.min(1,u/half,(j.elapsed-t)/half)),x=x0+(x1-x0)*a,y=y0+(y1-y0)*a;
+ let label=t<j.setup?'Setup':u<0?'Queue':u<half?'Outbound':u<half+stay?'Service':t<j.elapsed?'Return':j.failed?'Late':'Done';
+ bg+='<path d="M'+x0+' '+y0+'L'+x1+' '+y1+'" stroke="'+c+'" stroke-dasharray="5 5" stroke-width="2" opacity=".58"/><circle cx="'+x0+'" cy="'+y0+'" r="16" fill="none" stroke="'+c+'"/><rect x="'+(x1-17)+'" y="'+(y1-17)+'" width="34" height="34" rx="6" fill="#204549" stroke="'+c+'"/><text x="'+(x1+26)+'" y="'+(y1+5)+'">T'+j.j+'</text><text x="32" y="'+(y0+34)+'" fill="'+c+'" font-size="12">'+label+'</text>';
+ fg+='<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+c+'" stroke="#102e32" stroke-width="2"/><text x="'+x+'" y="'+(y+4)+'" fill="#102e32" text-anchor="middle" font-size="12" font-weight="700">R'+j.i+'</text>'
+ }
+ $('map').innerHTML='<g font-family="system-ui" fill="#e4f0eb">'+bg+fg+'</g>'
+}
+function jump(k){idx=Math.max(0,Math.min(23,k));f=0;render()}
+function toggle(on){active=on;$('play').textContent=on?'Pause':'Play';last=performance.now()}
+$('play').onclick=()=>{if(idx===23&&f>=1)jump(0);toggle(!active)};
+$('next').onclick=()=>jump(idx+1);$('prev').onclick=()=>jump(idx-1);
+$('seek').oninput=e=>{f=+e.target.value/1000;draw()};
+$('policy').onchange=e=>{data=samples[+e.target.value];render()};
+function frame(now){if(active){f+=Math.max(0,now-last)*Number($('speed').value)/1000/data.rounds[idx].duration;last=now;if(f>=1){if(idx<23)jump(idx+1);else{f=1;toggle(false)}}draw()}requestAnimationFrame(frame)}
+render();requestAnimationFrame(frame);
+</script></html>
