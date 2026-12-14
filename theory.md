@@ -41,3 +41,20 @@ For a known pair of robot and route alternatives with the same known drift profi
 The common-transcript argument above forces every pathwise-correct policy to buy such a prefix. For the terminal batch the adversary need only realize one consistent world, since the full batch and charge have already been selected. Conversely, an open-loop minimizing prefix gives one vote per informative crossing by comparing its corrected time with h/2 and accounting for the crossing direction. At least s+1 votes are correct. A dynamic program keeps the least charge at each round, previous matching and count below the threshold. For each transition it adds the charge and new votes. Once the threshold is met it records the complete batch as a possible termination. Future choices depend only on this state, so induction proves optimality. This exact charge theorem covers known action costs. The simulation's full bill also depends on hidden effects, noise and missed deadlines.
 
 Run `python3 crossover_bound.py` for a two-robot example with eta=1/5, slope 1/10, cap 1, s=1 and two simultaneous crossings per swap. The earliest decision is round 6. Even two crossings in round 5 can share a transcript. A swap costs 3 units for detours and joint congestion, and a change of matching costs 2. Two consecutive swaps after four home rounds attain the minimum charge of 8 by round 6.
+
+
+## Which times are possible?
+
+Consider one feasible deletion set and write `d[u][v]` for the shortest-path bound on `x_v − x_u`. The possible values of `x_i − x_j` form the closed interval
+
+```text
+[−d[i][j], d[j][i]].
+```
+
+To attain the upper endpoint, use the vector of distances from j and subtract its value at the anchor from every coordinate. The triangle inequality satisfies all retained difference constraints. Distances from i attain the lower endpoint. Convex combinations respect every retained inequality and attain all intermediate values. Compare the [shortest-path formulation of difference constraints](https://courses.csail.mit.edu/6.854/16/Notes/n12-duality.html) and the [simple temporal problem](https://ijcai.org/proceedings/2013/0356.pdf).
+
+Every feasible solution using fewer than s deletions remains feasible after extending its discarded set to s. The full projection is therefore the **union** of the intervals from all feasible size-s deletion sets. Merge overlapping or touching closed intervals and keep disjoint components separate. Use `(i,0)` for robot effects, `(0,j)` for route effects and `(i,j)` for a record prediction, where j indexes a route vertex after the robot vertices.
+
+Comparing each record projection to its own closed tolerance band gives the three classifications in the [worked example](README.md#which-readings-could-be-wrong). Counting how often an edge appears in deletion sets would be misleading. A feasible set can discard a reading that still fits every allowable solution.
+
+For V vertices and E records the optional explanation reads V+E intervals from the same all-pairs matrix per feasible deletion. It adds no shortest-path solves. If K is the largest number of accumulated disjoint components on one axis, sorted insertion costs up to O(K) per interval and storage is O((V+E)K) beyond the closure matrix. The number of deletion sets still grows as the binomial coefficient E choose s. This is a small-window method. Use [integer or rational values](https://docs.python.org/3/library/fractions.html) to preserve equality at a boundary.

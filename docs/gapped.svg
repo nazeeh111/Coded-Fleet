@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="354" viewBox="0 0 620 354" role="img" aria-labelledby="title desc">
+  <title id="title">Two feasible times with a gap between them</title>
+  <desc id="desc">Three readings of zero, two and four seconds each allow one second of error. One reading can be discarded. Only one second and three seconds are in two bands. Two seconds misses both outer bands.</desc>
+  <rect width="620" height="354" fill="#102e32" rx="12"/>
+  <g font-family="Arial, sans-serif">
+    <text x="26" y="40" font-size="23" font-weight="700" fill="#f0f7f1">Which times fit two readings?</text>
+    <g stroke="#507477" stroke-width="1">
+      <path d="M106 81V229M182 81V229M334 81V229M486 81V229M562 81V229"/>
+    </g>
+    <g font-size="20" fill="#c3d9d7" text-anchor="middle">
+      <text x="106" y="73">−1</text><text x="182" y="73">0</text><text x="258" y="73">1</text>
+      <text x="334" y="73">2</text><text x="410" y="73">3</text><text x="486" y="73">4</text><text x="562" y="73">5 s</text>
+    </g>
+    <g fill="#f5f8ee" font-size="22">
+      <text x="27" y="113">0 s</text><text x="27" y="166">2 s</text><text x="27" y="219">4 s</text>
+    </g>
+    <g fill="none" stroke="#5be3b5" stroke-width="4">
+      <path d="M258 82V254M410 82V254" stroke-width="2" stroke-dasharray="5 5"/>
+      <path d="M106 105H258 M106 93V117 M258 93V117 M258 158H410 M258 146V170 M410 146V170 M410 211H562 M410 199V223 M562 199V223"/>
+    </g>
+    <g fill="#f0f7f1"><circle cx="182" cy="105" r="7"/><circle cx="334" cy="158" r="7"/><circle cx="486" cy="211" r="7"/></g>
+    <g fill="#5be3b5"><circle cx="258" cy="258" r="9"/><circle cx="410" cy="258" r="9"/></g>
+    <path d="M326 250L342 266M342 250L326 266" stroke="#ffbb68" stroke-width="4"/>
+    <text x="26" y="265" fill="#f0f7f1" font-size="20" font-weight="700">Feasible</text>
+    <path d="M26 286H594" stroke="#507477"/>
+    <text x="26" y="325" font-size="21" fill="#f0f7f1">Only 1 s and 3 s fit. <tspan fill="#ffcf8e">The midpoint misses twice.</tspan></text>
+  </g>
+</svg>
