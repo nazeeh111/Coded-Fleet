@@ -1,6 +1,7 @@
 """Synchronous depot-return service. Times in seconds. Pure Python 3.10+."""
 import itertools as it
 import random
+from fractions import Fraction
 from math import sin
 from statistics import median
 from codec import decode, design
@@ -97,11 +98,15 @@ def observe(jobs):
     return [(z['i'],z['j'],z['record']-z['base']) for z in jobs]
 
 
+def envelopes(window, *, exact=False):
+    """Age includes masked rounds. Use the original floats for the study."""
+    base, drift = (Fraction(66, 1000), Fraction(3, 100)) if exact else (.066, .03)
+    return [base + drift*(len(window)-1-h) for h,b in enumerate(window) for _ in b]
+
+
 def infer(window):
     rows = [r for batch in window for r in batch]
-    # Age is measured in deployment rounds, including masked rounds.
-    eps = [.066+.03*(len(window)-1-h) for h,b in enumerate(window) for _ in b]
-    fit = decode(3,3,rows,1,eps)
+    fit = decode(3,3,rows,1,envelopes(window))
     status = fit['status']
     label = '?'
     if status=='ok':

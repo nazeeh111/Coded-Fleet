@@ -38,6 +38,28 @@ Use the [JSON example](examples/corrupt.json). Each triple is a zero-based robot
 * `insufficient` means the graph fails the uniform test. The two-world witness concerns the graph. A particular input can still have a unique explanation.
 * `reject` means no fit satisfies the joint assumptions despite enough graph redundancy. An interaction, a jump, a wrong queue correction or too many bad records can all produce this outcome.
 
+### Which readings could be wrong?
+
+Try this one-robot, one-route example. Each reading allows one second of uncertainty. At most one reading can fall outside that allowance.
+
+```sh
+python3 diagnose.py examples/gapped.json --explain
+```
+
+![Three one-second uncertainty bands overlap at 1 s and 3 s. Two seconds lies only in the middle band and would require discarding two readings.](docs/gapped.svg)
+
+| Candidate time | Readings it fits | Excluded indices | Within budget |
+| ---: | --- | --- | --- |
+| 1 s | 0 and 2 | 2 | Yes |
+| 2 s | 2 only | 0 and 2 | No |
+| 3 s | 2 and 4 | 0 | Yes |
+
+The original `route_bounds` field gives the two extrema. **Only 1 and 3 are feasible.** The new `support.route_ranges` gives both singleton intervals. The selected fit is 3 s, so `support.selected_bad` contains index 0. The equally possible 1 s fit instead misses index 2. This explains why `bad` is empty even though every fit must miss a reading.
+
+For bounded files, `--explain` adds a `support` object on success. Each record includes its observed and fitted times, tolerance radius, feasible prediction intervals and a classification. `always_fits` means every fit stays inside the tolerance, `conditional` means some stay inside and some fall outside, and `excluded` means no fit stays inside. The number of feasible deletion sets is a count, not a probability. Robot, route and record intervals are **marginal**. Different endpoints need not be jointly attainable. [How the intervals are derived](theory.md#which-times-are-possible).
+
+For a saved service window, add `--explain` to the trace command. It separately reconstructs the decimal timing differences and age-dependent radii. It refuses to attach ranges if exclusion decisions disagree with the original floating-point calculation. This diagnostic leaves dispatch, allocation and the recorded study unchanged. Exact input files retain the edge-disjoint votes.
+
 [paths.py](paths.py) computes an edge cut and decodes by majority along disjoint paths. [codec.py](codec.py) checks bounded-noise fits by deletion and shortest paths. The latter scales combinatorially with the corruption budget. In `codec.design`, provide a list of allowed matchings for each round, a whole-plan cost and any prior edges. It returns a minimum-cost feasible plan or `None`. [fleet.py](fleet.py) instantiates the design over four rounds with switching and shared-aisle costs. Optimality applies to that frozen forecast and menu.
 
 For three robots and three routes, [horizon.shortest](horizon.py) constructs a shortest correcting plan for any fixed menu of perfect matchings, or reports infeasibility. With one forbidden pair and one record error, the minimum is four rounds. [The drift example](crossover_bound.py) constructs two matching transcripts and computes the minimum diagnostic charge given menus and transition prices known in advance. Run `python3 crossover_bound.py` to see why the two causes can still agree after round five.
