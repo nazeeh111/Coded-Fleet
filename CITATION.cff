@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+title: "Coded-Fleet"
+type: software
+authors:
+  - family-names: "Abdul-Hadi"
+    given-names: "Nazeeh"
+    orcid: "https://orcid.org/0009-0002-8713-2577"
+repository-code: "https://github.com/nazeeh111/Coded-Fleet"
+version: "1.0.0"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25341174"
+    description: "Zenodo version DOI: Error-correcting assignments for robot fleets"
+  - type: doi
+    value: "10.5281/zenodo.25341173"
+    description: "Zenodo concept DOI: Error-correcting assignments for robot fleets"
